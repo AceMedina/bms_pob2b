@@ -15,35 +15,37 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
   ];
 
   @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          const PageHeading('Document Request'),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Request monitoring',
-              style: TextStyle(
-                color: navy,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+  Widget build(BuildContext context) => ModuleScaffold(
+        title: 'Document Request',
+        child: Column(
+          children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Request monitoring',
+                style: TextStyle(
+                  color: navy,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const TableHeader(['NO.', 'DOCUMENT / REQUEST', 'STATUS', 'ACTION']),
-          Expanded(
-            child: ListView.builder(
-              itemCount: requests.length,
-              itemBuilder: (_, i) => DataRowTile(
-                cells: [
-                  '${i + 1}',
-                  requests[i].split(' — ')[0],
-                  requests[i].split(' — ')[1],
-                  'View',
-                ],
+            const SizedBox(height: 12),
+            const TableHeader(['NO.', 'DOCUMENT / REQUEST', 'STATUS', 'ACTION']),
+            Expanded(
+              child: ListView.builder(
+                itemCount: requests.length,
+                itemBuilder: (_, i) => DataRowTile(
+                  cells: [
+                    '${i + 1}',
+                    requests[i].split(' — ')[0],
+                    requests[i].split(' — ')[1],
+                    'View',
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
 }

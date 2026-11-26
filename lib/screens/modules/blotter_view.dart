@@ -12,19 +12,31 @@ class _BlotterViewState extends State<BlotterView> {
   final cases = <String>['Sample community incident'];
 
   @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          PageHeading('Blotter & Cases', action: '+ Add Case', onAction: _add),
-          const TableHeader(['NO.', 'CASE / INCIDENT', 'STATUS', 'ACTION']),
-          Expanded(
-            child: ListView.builder(
-              itemCount: cases.length,
-              itemBuilder: (_, i) => DataRowTile(
-                cells: ['${i + 1}', cases[i], 'For review', 'View'],
+  Widget build(BuildContext context) => ModuleScaffold(
+        title: 'Blotter & Cases',
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                PrimaryPillButton(
+                  label: '+ Add Case',
+                  onPressed: _add,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const TableHeader(['NO.', 'CASE / INCIDENT', 'STATUS', 'ACTION']),
+            Expanded(
+              child: ListView.builder(
+                itemCount: cases.length,
+                itemBuilder: (_, i) => DataRowTile(
+                  cells: ['${i + 1}', cases[i], 'For review', 'View'],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
 
   void _add() {

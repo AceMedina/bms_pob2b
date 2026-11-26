@@ -60,6 +60,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, box) {
           final mobile = box.maxWidth < 760;
+          final isDashboard = page == 'Dashboard';
+          final showTopBar = mobile || isDashboard;
+
           return Scaffold(
             drawer: mobile
                 ? Drawer(
@@ -104,64 +107,72 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: Column(
                           children: [
-                            Container(
-                              height: mobile ? 58 : 84,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 20),
-                              decoration: BoxDecoration(
-                                color: panel,
-                                borderRadius: BorderRadius.circular(23),
-                              ),
-                              child: Row(
-                                children: [
-                                  if (mobile) ...[
-                                    Builder(
-                                      builder: (ctx) => IconButton(
-                                        onPressed: () =>
-                                            Scaffold.of(ctx).openDrawer(),
-                                        icon: const Icon(Icons.menu,
-                                            color: navy),
-                                      ),
-                                    ),
-                                    const Text(
-                                      'POBLACION II-B',
-                                      style: TextStyle(
-                                        color: navy,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                  const Spacer(),
-                                  Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        widget.fullName,
-                                        style: const TextStyle(
-                                          color: navy,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
+                            if (showTopBar) ...[
+                              Container(
+                                height: mobile ? 58 : 84,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 20),
+                                decoration: BoxDecoration(
+                                  color: panel,
+                                  borderRadius: BorderRadius.circular(23),
+                                ),
+                                child: Row(
+                                  children: [
+                                    if (mobile) ...[
+                                      Builder(
+                                        builder: (ctx) => IconButton(
+                                          onPressed: () =>
+                                              Scaffold.of(ctx).openDrawer(),
+                                          icon: const Icon(Icons.menu,
+                                              color: navy),
                                         ),
                                       ),
-                                      Text(
-                                        widget.position.toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.black54,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
+                                      const Text(
+                                        'POBLACION II-B',
+                                        style: TextStyle(
+                                          color: navy,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ],
-                                  ),
-                                ],
+                                    const Spacer(),
+                                    if (isDashboard)
+                                      Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            widget.fullName,
+                                            style: const TextStyle(
+                                              color: navy,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          Text(
+                                            widget.position.toUpperCase(),
+                                            style: const TextStyle(
+                                              color: Colors.black54,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
+                              const SizedBox(height: 14),
+                            ],
                             Expanded(
                               child: Container(
                                 width: double.infinity,
-                                padding: EdgeInsets.all(mobile ? 16 : 30),
+                                clipBehavior: Clip.antiAlias,
+                                padding: isDashboard
+                                    ? EdgeInsets.all(mobile ? 16 : 30)
+                                    : EdgeInsets.zero,
                                 decoration: BoxDecoration(
                                   color: panel,
                                   borderRadius: BorderRadius.circular(24),

@@ -15,62 +15,66 @@ class _InventoryViewState extends State<InventoryView> {
   @override
   Widget build(BuildContext context) => adding
       ? _inventoryForm()
-      : Column(
-          children: [
-            PageHeading(
-              'Inventory & Equipment',
-              action: '+ Add Item',
-              onAction: () => setState(() => adding = true),
-            ),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Inventory records',
-                    style: TextStyle(
-                      color: navy,
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
+      : ModuleScaffold(
+          title: 'Inventory & Equipment',
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Inventory records',
+                      style: TextStyle(
+                        color: navy,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
+                  PrimaryPillButton(
+                    label: '+ Add Item',
+                    onPressed: () => setState(() => adding = true),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const TableHeader(
+                  ['NO.', 'ITEM NAME', 'CATEGORY', 'QUANTITY', 'ACTION']),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: items.length,
+                  itemBuilder: (_, i) => DataRowTile(
+                    cells: ['${i + 1}', items[i], 'General', '1', 'Update'],
+                  ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => adding = true),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Item'),
-                ),
-              ],
+              ),
+            ],
+          ),
+        );
+
+  Widget _inventoryForm() => ModuleScaffold(
+        title: 'Add to Inventory',
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => setState(() => adding = false),
+                icon: const Icon(Icons.arrow_back, size: 16),
+                label: const Text('Back to List'),
+              ),
             ),
-            const SizedBox(height: 14),
-            const TableHeader(
-                ['NO.', 'ITEM NAME', 'CATEGORY', 'QUANTITY', 'ACTION']),
+            const SizedBox(height: 10),
             Expanded(
-              child: ListView.builder(
-                itemCount: items.length,
-                itemBuilder: (_, i) => DataRowTile(
-                  cells: ['${i + 1}', items[i], 'General', '1', 'Update'],
-                ),
+              child: InventoryForm(
+                onSave: (name) => setState(() {
+                  items.add(name);
+                  adding = false;
+                }),
               ),
             ),
           ],
-        );
-
-  Widget _inventoryForm() => Column(
-        children: [
-          PageHeading(
-            'Add to Inventory',
-            action: 'Back to List',
-            onAction: () => setState(() => adding = false),
-          ),
-          Expanded(
-            child: InventoryForm(
-              onSave: (name) => setState(() {
-                items.add(name);
-                adding = false;
-              }),
-            ),
-          ),
-        ],
+        ),
       );
 }
 
@@ -148,13 +152,13 @@ class _InventoryFormState extends State<InventoryForm> {
           const SizedBox(height: 18),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton(
+            child: PrimaryPillButton(
+              label: 'Save Item',
               onPressed: () {
                 if (name.text.trim().isNotEmpty) {
                   widget.onSave(name.text.trim());
                 }
               },
-              child: const Text('Save Item'),
             ),
           ),
         ],

@@ -12,32 +12,39 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
   final posts = <String>['Community announcement'];
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        PageHeading(
-          'Announcements',
-          action: '+ Make Announcement',
-          onAction: _compose,
+  Widget build(BuildContext context) => ModuleScaffold(
+        title: 'Announcements',
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                PrimaryPillButton(
+                  label: '+ Make Announcement',
+                  onPressed: _compose,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView(
+                children: posts
+                    .map(
+                      (post) => Card(
+                        child: ListTile(
+                          leading:
+                              const Icon(Icons.campaign_outlined, color: navy),
+                          title: Text(post),
+                          subtitle: const Text('Announcement Board'),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ],
         ),
-        Expanded(
-          child: ListView(
-            children: posts
-                .map(
-                  (post) => Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.campaign_outlined, color: navy),
-                      title: Text(post),
-                      subtitle: const Text('Announcement Board'),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      ],
-    );
-  }
+      );
 
   void _compose() {
     final title = TextEditingController();
