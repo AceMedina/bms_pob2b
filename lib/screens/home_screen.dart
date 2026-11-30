@@ -34,20 +34,46 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String page = 'Dashboard';
+  int _activeAnnouncementCount = 0;
 
-  final entries = const [
-    MenuEntry('Dashboard', Icons.home_rounded),
-    MenuEntry('Resident Lists', Icons.person_outline_rounded),
-    MenuEntry('Archive', Icons.inventory_2_outlined),
-    MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
-    MenuEntry('Document Request', Icons.description_outlined),
-    MenuEntry('Blotter & Cases', Icons.balance_outlined),
-    MenuEntry('Announcements', Icons.notifications_none_rounded, badge: '5+'),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadBadgeCount();
+  }
 
-  void go(String value) => setState(() => page = value);
+  Future<void> _loadBadgeCount() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('announcements')
+          .select('id')
+          .eq('is_archived', false);
+      if (!mounted) return;
+      setState(() => _activeAnnouncementCount = rows.length);
+    } catch (_) {}
+  }
 
-  // Sign out from Supabase and return to LoginScreen
+  List<MenuEntry> get entries => [
+        const MenuEntry('Dashboard', Icons.home_rounded),
+        const MenuEntry('Resident Lists', Icons.person_outline_rounded),
+        const MenuEntry('Archive', Icons.inventory_2_outlined),
+        const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
+        const MenuEntry('Document Request', Icons.description_outlined),
+        const MenuEntry('Blotter & Cases', Icons.balance_outlined),
+        MenuEntry(
+          'Announcements',
+          Icons.notifications_none_rounded,
+          badge: _activeAnnouncementCount > 0
+              ? '$_activeAnnouncementCount'
+              : null,
+        ),
+      ];
+
+  void go(String value) {
+    setState(() => page = value);
+    _loadBadgeCount();
+  }
+
   Future<void> _logout() async {
     await Supabase.instance.client.auth.signOut();
     if (!mounted) return;
@@ -195,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _pageBody() {
     switch (page) {
       case 'Dashboard':
-        return const DashboardView();
+        return DashboardView(onNavigate: go);
       case 'Resident Lists':
         return const ResidentsView();
       case 'Archive':
@@ -207,14 +233,14 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'Blotter & Cases':
         return const BlotterView();
       case 'Announcements':
-        return const AnnouncementsView();
+        return AnnouncementsView(postedBy: widget.fullName);
       case 'User Settings':
         return SettingsView(
           fullName: widget.fullName,
           position: widget.position,
         );
       default:
-        return const DashboardView();
+        return DashboardView(onNavigate: go);
     }
   }
 }
@@ -251,7 +277,7 @@ class SideBar extends StatelessWidget {
                     width: 55,
                     height: 55,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const CircleAvatar(
+                    errorBuilder: (_, _, _) => const CircleAvatar(
                       radius: 27,
                       backgroundColor: navy,
                       child: Icon(Icons.account_balance, color: Colors.white),
@@ -360,7 +386,7 @@ class _SideButton extends StatelessWidget {
               if (entry.badge != null)
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                   decoration: BoxDecoration(
                     color: navy,
                     borderRadius: BorderRadius.circular(4),
@@ -379,30 +405,164 @@ class _SideButton extends StatelessWidget {
   }
 }
 
-class DashboardView extends StatelessWidget {
-  const DashboardView({super.key});
+class DashboardView extends StatefulWidget {
+  final ValueChanged<String> onNavigate;
+
+  const DashboardView({super.key, required this.onNavigate});
+
+  @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<DashboardView> {
+  final _db = Supabase.instance.client;
+  bool _loading = true;
+
+  int _totalPopulation = 0;
+  int _registeredVoters = 0;
+  int _households = 0;
+  int _seniorCitizens = 0;
+
+  int _pendingDocs = 0;
+  int _activeBlotters = 0;
+  int _inventoryItems = 0;
+
+  List<dynamic> _latestAnnouncements = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
+  }
+
+  Future<void> _loadDashboard() async {
+    setState(() => _loading = true);
+    try {
+      final results = await Future.wait([
+        _db
+            .from('residents')
+            .select('household_number, is_voter, is_senior, birthday')
+            .eq('is_archived', false)
+            .eq('record_status', 'Active'),
+        _db
+            .from('document_requests')
+            .select('id')
+            .eq('is_archived', false)
+            .neq('status', 'Released'),
+        _db
+            .from('blotter_cases')
+            .select('id')
+            .eq('is_archived', false)
+            .inFilter('status', ['For Review', 'Scheduled Mediation']),
+        _db
+            .from('inventory_items')
+            .select('id')
+            .eq('is_archived', false),
+        _db
+            .from('announcements')
+            .select()
+            .eq('is_archived', false)
+            .order('created_at', ascending: false)
+            .limit(5),
+      ]);
+
+      final residents = results[0] as List;
+      final docs = results[1] as List;
+      final blotters = results[2] as List;
+      final inventory = results[3] as List;
+      final announcements = results[4] as List;
+
+      final distinctHouseholds = <String>{};
+      int voters = 0;
+      int seniors = 0;
+      final now = DateTime.now();
+
+      for (final r in residents) {
+        final hh = (r['household_number'] ?? '').toString().trim();
+        if (hh.isNotEmpty) distinctHouseholds.add(hh.toLowerCase());
+
+        if (r['is_voter'] == true) voters++;
+
+        bool isSenior = r['is_senior'] == true;
+        if (!isSenior && r['birthday'] != null) {
+          final bday = DateTime.tryParse(r['birthday'].toString());
+          if (bday != null) {
+            int age = now.year - bday.year;
+            if (now.month < bday.month ||
+                (now.month == bday.month && now.day < bday.day)) {
+              age--;
+            }
+            if (age >= 60) isSenior = true;
+          }
+        }
+        if (isSenior) seniors++;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _totalPopulation = residents.length;
+        _registeredVoters = voters;
+        _households = distinctHouseholds.length;
+        _seniorCitizens = seniors;
+        _pendingDocs = docs.length;
+        _activeBlotters = blotters.length;
+        _inventoryItems = inventory.length;
+        _latestAnnouncements = announcements;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Dashboard',
-            style: TextStyle(
-              color: navy,
-              fontSize: 36,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              const Text(
+                'Dashboard',
+                style: TextStyle(
+                  color: navy,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Refresh dashboard',
+                onPressed: _loadDashboard,
+                icon: const Icon(Icons.refresh_rounded, color: navy),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, c) {
-              final narrow = c.maxWidth < 610;
-              final cards = const [
+              final narrow = c.maxWidth < 720;
+              final cards = [
                 StatCard(
-                    'Registered Voters', '326', Icons.how_to_vote_outlined),
-                StatCard('No. of Households', '131', Icons.house_outlined),
-                StatCard('Total Population', '508', Icons.groups_rounded),
+                  'Total Population',
+                  _loading ? '...' : '$_totalPopulation',
+                  Icons.groups_rounded,
+                ),
+                StatCard(
+                  'Registered Voters',
+                  _loading ? '...' : '$_registeredVoters',
+                  Icons.how_to_vote_outlined,
+                ),
+                StatCard(
+                  'No. of Households',
+                  _loading ? '...' : '$_households',
+                  Icons.house_outlined,
+                ),
+                StatCard(
+                  'Senior Citizens',
+                  _loading ? '...' : '$_seniorCitizens',
+                  Icons.elderly_outlined,
+                ),
               ];
               return narrow
                   ? Column(
@@ -417,9 +577,9 @@ class DashboardView extends StatelessWidget {
                     )
                   : Row(
                       children: [
-                        for (int i = 0; i < 3; i++) ...[
+                        for (int i = 0; i < cards.length; i++) ...[
                           Expanded(child: SizedBox(height: 96, child: cards[i])),
-                          if (i < 2) const SizedBox(width: 22),
+                          if (i < cards.length - 1) const SizedBox(width: 16),
                         ],
                       ],
                     );
@@ -429,20 +589,33 @@ class DashboardView extends StatelessWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, c) {
-                final narrow = c.maxWidth < 610;
+                final narrow = c.maxWidth < 720;
+                final opsPanel = MainGradientPanel(
+                  loading: _loading,
+                  pendingDocs: _pendingDocs,
+                  activeBlotters: _activeBlotters,
+                  inventoryItems: _inventoryItems,
+                  onNavigate: widget.onNavigate,
+                );
+                final newsPanel = AnnouncementPanel(
+                  loading: _loading,
+                  announcements: _latestAnnouncements,
+                  onViewAll: () => widget.onNavigate('Announcements'),
+                );
+
                 return narrow
-                    ? const Column(
+                    ? Column(
                         children: [
-                          Expanded(flex: 2, child: MainGradientPanel()),
-                          SizedBox(height: 12),
-                          Expanded(child: AnnouncementPanel()),
+                          Expanded(flex: 2, child: opsPanel),
+                          const SizedBox(height: 12),
+                          Expanded(child: newsPanel),
                         ],
                       )
-                    : const Row(
+                    : Row(
                         children: [
-                          Expanded(flex: 7, child: MainGradientPanel()),
-                          SizedBox(width: 24),
-                          Expanded(flex: 3, child: AnnouncementPanel()),
+                          Expanded(flex: 7, child: opsPanel),
+                          const SizedBox(width: 24),
+                          Expanded(flex: 3, child: newsPanel),
                         ],
                       );
               },
@@ -491,7 +664,7 @@ class StatCard extends StatelessWidget {
                   value,
                   style: const TextStyle(color: Colors.white, fontSize: 31),
                 ),
-                Icon(icon, color: Colors.black87, size: 32),
+                Icon(icon, color: Colors.white70, size: 30),
               ],
             ),
           ],
@@ -500,10 +673,24 @@ class StatCard extends StatelessWidget {
 }
 
 class MainGradientPanel extends StatelessWidget {
-  const MainGradientPanel({super.key});
+  final bool loading;
+  final int pendingDocs;
+  final int activeBlotters;
+  final int inventoryItems;
+  final ValueChanged<String> onNavigate;
+
+  const MainGradientPanel({
+    super.key,
+    required this.loading,
+    required this.pendingDocs,
+    required this.activeBlotters,
+    required this.inventoryItems,
+    required this.onNavigate,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [navy, green],
@@ -512,11 +699,142 @@ class MainGradientPanel extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(25),
         ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Barangay Operations Overview',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Quick access to active barangay services and pending queues',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 18),
+            Expanded(
+              child: ListView(
+                children: [
+                  _QueueTile(
+                    icon: Icons.description_outlined,
+                    title: 'Pending Document Requests',
+                    subtitle: '2-day processing & pick-up tracker',
+                    count: loading ? '...' : '$pendingDocs',
+                    onTap: () => onNavigate('Document Request'),
+                  ),
+                  const SizedBox(height: 12),
+                  _QueueTile(
+                    icon: Icons.balance_outlined,
+                    title: 'Active Blotter & Mediation Cases',
+                    subtitle: 'For review or scheduled Lupon mediation',
+                    count: loading ? '...' : '$activeBlotters',
+                    onTap: () => onNavigate('Blotter & Cases'),
+                  ),
+                  const SizedBox(height: 12),
+                  _QueueTile(
+                    icon: Icons.inventory_outlined,
+                    title: 'Tracked Equipment & Vehicles',
+                    subtitle: 'Tents, chairs, medical gear & barangay vehicle',
+                    count: loading ? '...' : '$inventoryItems',
+                    onTap: () => onNavigate('Inventory & Equipment'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _QueueTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String count;
+  final VoidCallback onTap;
+
+  const _QueueTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 26),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  count,
+                  style: const TextStyle(
+                    color: navy,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
 }
 
 class AnnouncementPanel extends StatelessWidget {
-  const AnnouncementPanel({super.key});
+  final bool loading;
+  final List<dynamic> announcements;
+  final VoidCallback onViewAll;
+
+  const AnnouncementPanel({
+    super.key,
+    required this.loading,
+    required this.announcements,
+    required this.onViewAll,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -526,9 +844,87 @@ class AnnouncementPanel extends StatelessWidget {
           color: navy,
           borderRadius: BorderRadius.circular(25),
         ),
-        child: const Text(
-          'Announcement',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Announcements',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: onViewAll,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(50, 28),
+                  ),
+                  child: const Text('See all', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: loading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    )
+                  : announcements.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No announcements yet.',
+                            style:
+                                TextStyle(color: Colors.white60, fontSize: 12),
+                          ),
+                        )
+                      : ListView.separated(
+                          itemCount: announcements.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, i) {
+                            final a = announcements[i];
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    (a['category'] ?? 'Advisory')
+                                        .toString()
+                                        .toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Colors.white60,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    (a['title'] ?? '').toString(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+            ),
+          ],
         ),
       );
 }
