@@ -80,9 +80,9 @@ class InventoryItem {
         id: (j['item_code'] ?? j['id'] ?? '').toString(),
         name: (j['name'] ?? '') as String,
         category: (j['category'] ?? 'General') as String,
-        quantity: ((j['quantity'] ?? 0) as num).toInt(),
+        quantity: ((j['available_quantity'] ?? j['quantity'] ?? 0) as num).toInt(),
         unit: (j['unit'] ?? 'pcs') as String,
-        location: (j['location'] ?? 'Barangay Hall') as String,
+        location: (j['location_or_holder'] ?? j['location'] ?? 'Barangay Hall') as String,
         condition: (j['condition'] ?? 'Good') as String,
       );
 }
@@ -154,7 +154,7 @@ class ResidentDataSource {
     try {
       final rows = await _db
           .from('inventory_items')
-          .select('id, item_code, name, category, quantity, unit, location, condition')
+          .select('id, item_code, name, category, quantity, available_quantity, location_or_holder, condition')
           .eq('is_archived', false)
           .order('name', ascending: true);
       return (rows as List).map((e) => InventoryItem.fromMap(e)).toList();
