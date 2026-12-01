@@ -55,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<MenuEntry> get entries => [
         const MenuEntry('Dashboard', Icons.home_rounded),
-        const MenuEntry('Resident Lists', Icons.person_outline_rounded),
+        const MenuEntry('Resident Profiling', Icons.person_outline_rounded),
         const MenuEntry('Archive', Icons.inventory_2_outlined),
         const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
         const MenuEntry('Document Request', Icons.description_outlined),
@@ -222,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (page) {
       case 'Dashboard':
         return DashboardView(onNavigate: go);
-      case 'Resident Lists':
+      case 'Resident Profiling':
         return const ResidentsView();
       case 'Archive':
         return const ArchiveView();
@@ -420,7 +420,7 @@ class _DashboardViewState extends State<DashboardView> {
 
   int _totalPopulation = 0;
   int _registeredVoters = 0;
-  int _households = 0;
+  int _residentVoters = 0;
   int _seniorCitizens = 0;
 
   int _pendingDocs = 0;
@@ -441,9 +441,8 @@ class _DashboardViewState extends State<DashboardView> {
       final results = await Future.wait([
         _db
             .from('residents')
-            .select('household_number, is_voter, is_senior, birthday')
-            .eq('is_archived', false)
-            .eq('record_status', 'Active'),
+            .select('is_voter, is_resident_voter, birthdate')
+            .eq('is_archived', false),
         _db
             .from('document_requests')
             .select('id')
@@ -472,37 +471,33 @@ class _DashboardViewState extends State<DashboardView> {
       final inventory = results[3] as List;
       final announcements = results[4] as List;
 
-      final distinctHouseholds = <String>{};
       int voters = 0;
+      int resVoters = 0;
       int seniors = 0;
       final now = DateTime.now();
 
       for (final r in residents) {
-        final hh = (r['household_number'] ?? '').toString().trim();
-        if (hh.isNotEmpty) distinctHouseholds.add(hh.toLowerCase());
-
         if (r['is_voter'] == true) voters++;
+        if (r['is_resident_voter'] == true) resVoters++;
 
-        bool isSenior = r['is_senior'] == true;
-        if (!isSenior && r['birthday'] != null) {
-          final bday = DateTime.tryParse(r['birthday'].toString());
+        if (r['birthdate'] != null) {
+          final bday = DateTime.tryParse(r['birthdate'].toString());
           if (bday != null) {
             int age = now.year - bday.year;
             if (now.month < bday.month ||
                 (now.month == bday.month && now.day < bday.day)) {
               age--;
             }
-            if (age >= 60) isSenior = true;
+            if (age >= 60) seniors++;
           }
         }
-        if (isSenior) seniors++;
       }
 
       if (!mounted) return;
       setState(() {
         _totalPopulation = residents.length;
         _registeredVoters = voters;
-        _households = distinctHouseholds.length;
+        _residentVoters = resVoters;
         _seniorCitizens = seniors;
         _pendingDocs = docs.length;
         _activeBlotters = blotters.length;
@@ -554,9 +549,9 @@ class _DashboardViewState extends State<DashboardView> {
                   Icons.how_to_vote_outlined,
                 ),
                 StatCard(
-                  'No. of Households',
-                  _loading ? '...' : '$_households',
-                  Icons.house_outlined,
+                  'Resident Voters',
+                  _loading ? '...' : '$_residentVoters',
+                  Icons.verified_user_outlined,
                 ),
                 StatCard(
                   'Senior Citizens',

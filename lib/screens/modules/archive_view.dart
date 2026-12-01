@@ -109,6 +109,7 @@ class _ArchiveViewState extends State<ArchiveView> {
     try {
       final updates = <String, dynamic>{'is_archived': false};
       if (tab == 'Resident') {
+        updates['status'] = 'Approved';
         updates['record_status'] = 'Active';
         updates['cause_of_death'] = '';
       }

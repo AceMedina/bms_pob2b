@@ -27,7 +27,8 @@ class Announcement {
   factory Announcement.fromMap(Map<String, dynamic> j) => Announcement(
         title: (j['title'] ?? '') as String,
         content: (j['content'] ?? '') as String,
-        postedBy: (j['posted_by'] ?? j['postedBy'] ?? 'Barangay Official') as String,
+        postedBy:
+            (j['posted_by'] ?? j['postedBy'] ?? 'Barangay Official') as String,
         postedAt: DateTime.tryParse(
               (j['created_at'] ?? j['postedAt'] ?? '').toString(),
             ) ??
@@ -82,7 +83,9 @@ class InventoryItem {
         category: (j['category'] ?? 'General') as String,
         quantity: ((j['available_quantity'] ?? j['quantity'] ?? 0) as num).toInt(),
         unit: (j['unit'] ?? 'pcs') as String,
-        location: (j['location_or_holder'] ?? j['location'] ?? 'Barangay Hall') as String,
+        location:
+            (j['location_or_holder'] ?? j['location'] ?? 'Barangay Hall')
+                as String,
         condition: (j['condition'] ?? 'Good') as String,
       );
 }
@@ -106,7 +109,8 @@ class CertificateInfo {
             .map((e) => e.toString())
             .toList(),
         fee: (j['fee'] ?? '') as String,
-        processingTime: (j['processing_time'] ?? j['processingTime'] ?? '') as String,
+        processingTime:
+            (j['processing_time'] ?? j['processingTime'] ?? '') as String,
       );
 }
 
@@ -154,7 +158,8 @@ class ResidentDataSource {
     try {
       final rows = await _db
           .from('inventory_items')
-          .select('id, item_code, name, category, quantity, available_quantity, location_or_holder, condition')
+          .select(
+              'id, item_code, name, category, quantity, available_quantity, unit, location_or_holder, condition')
           .eq('is_archived', false)
           .order('name', ascending: true);
       return (rows as List).map((e) => InventoryItem.fromMap(e)).toList();
@@ -169,7 +174,8 @@ class ResidentDataSource {
           .from('certificates')
           .select()
           .order('name', ascending: true);
-      final list = (rows as List).map((e) => CertificateInfo.fromMap(e)).toList();
+      final list =
+          (rows as List).map((e) => CertificateInfo.fromMap(e)).toList();
       if (list.isNotEmpty) return list;
     } catch (_) {}
     return _defaultCertificates;
@@ -185,15 +191,23 @@ class ResidentDataSource {
       if (list.isNotEmpty) return list;
     } catch (_) {}
     return const [
-      Official(name: 'Barangay Poblacion II-B Council', position: 'Punong Barangay & Kagawads'),
+      Official(
+        name: 'Barangay Poblacion II-B Council',
+        position: 'Punong Barangay & Kagawads',
+      ),
     ];
   }
 
   static const _defaultCertificates = [
     CertificateInfo(
       name: 'Barangay Clearance',
-      description: 'Certifies that you have no pending case or record in the barangay.',
-      requirements: ['Valid ID', 'Proof of residency', 'Community tax certificate (cedula)'],
+      description:
+          'Certifies that you have no pending case or record in the barangay.',
+      requirements: [
+        'Valid ID',
+        'Proof of residency',
+        'Community tax certificate (cedula)',
+      ],
       fee: 'Free',
       processingTime: 'Same day',
     ),
@@ -206,7 +220,8 @@ class ResidentDataSource {
     ),
     CertificateInfo(
       name: 'Certificate of Indigency',
-      description: 'For residents applying for financial or medical assistance.',
+      description:
+          'For residents applying for financial or medical assistance.',
       requirements: ['Valid ID', 'Purpose of request'],
       fee: 'Free',
       processingTime: '1 working day',

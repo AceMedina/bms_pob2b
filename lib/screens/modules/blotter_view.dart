@@ -63,9 +63,8 @@ class _BlotterViewState extends State<BlotterView> {
             .order('created_at', ascending: false),
         _db
             .from('residents')
-            .select('id, full_name, address, contact_number')
+            .select('id, full_name, address, mobile_number')
             .eq('is_archived', false)
-            .eq('record_status', 'Active')
             .order('full_name', ascending: true),
       ]);
 
@@ -376,7 +375,6 @@ class _BlotterViewState extends State<BlotterView> {
     );
   }
 
-  // File new walk-in blotter case
   void _addCaseDialog() {
     final compNameCtrl = TextEditingController();
     final compAddrCtrl = TextEditingController();
@@ -427,7 +425,7 @@ class _BlotterViewState extends State<BlotterView> {
                       initialValue: selectedComplainant,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                        labelText: 'Auto-fill from Resident List (Optional)',
+                        labelText: 'Auto-fill from Resident Profiling (Optional)',
                       ),
                       items: [
                         const DropdownMenuItem<dynamic>(
@@ -453,7 +451,7 @@ class _BlotterViewState extends State<BlotterView> {
                             compAddrCtrl.text =
                                 (val['address'] ?? '').toString();
                             compContactCtrl.text =
-                                (val['contact_number'] ?? '').toString();
+                                (val['mobile_number'] ?? '').toString();
                           }
                         });
                       },
@@ -483,7 +481,7 @@ class _BlotterViewState extends State<BlotterView> {
                         child: TextField(
                           controller: compContactCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Contact #',
+                            labelText: 'Mobile / Contact #',
                           ),
                         ),
                       ),
@@ -648,7 +646,6 @@ class _BlotterViewState extends State<BlotterView> {
     );
   }
 
-  // Manage mediation schedule, Lupon officer, and case resolution
   void _manageDialog(dynamic item) {
     String status = (item['status'] ?? 'For Review').toString();
     if (!_statuses.contains(status) || status == 'All') status = 'For Review';

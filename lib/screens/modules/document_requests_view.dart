@@ -58,9 +58,9 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
         _db.from('certificates').select().order('name', ascending: true),
         _db
             .from('residents')
-            .select('id, full_name, address, is_voter, is_indigent, contact_number')
+            .select(
+                'id, full_name, address, is_voter, is_resident_voter, mobile_number, birthdate, civil_status, citizenship')
             .eq('is_archived', false)
-            .eq('record_status', 'Active')
             .order('full_name', ascending: true),
       ]);
 
@@ -240,18 +240,24 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                           itemCount: filtered.length,
                           itemBuilder: (context, i) {
                             final r = filtered[i];
-                            final ctrlNum = (r['control_number'] ?? '—').toString();
-                            final name = (r['requester_name'] ?? '').toString();
-                            final cert = (r['certificate_type'] ?? '').toString();
-                            final status = (r['status'] ?? 'Pending').toString();
-                            final isVerified = r['is_verified_resident'] == true;
+                            final ctrlNum =
+                                (r['control_number'] ?? '—').toString();
+                            final name =
+                                (r['requester_name'] ?? '').toString();
+                            final cert =
+                                (r['certificate_type'] ?? '').toString();
+                            final status =
+                                (r['status'] ?? 'Pending').toString();
+                            final isVerified =
+                                r['is_verified_resident'] == true;
                             final isVoter = r['is_verified_voter'] == true;
                             final tracker = _trackerLabel(r);
                             final isOverdue = tracker.startsWith('Overdue');
 
                             return Container(
                               height: 56,
-                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 18),
                               decoration: BoxDecoration(
                                 color: i.isEven
                                     ? Colors.white
@@ -275,8 +281,10 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                                   ),
                                   Expanded(
                                     child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           name,
@@ -333,7 +341,8 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                                         decoration: BoxDecoration(
                                           color: _statusColor(status)
                                               .withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
                                         ),
                                         child: Text(
                                           status,
@@ -366,7 +375,8 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                                         TextButton(
                                           onPressed: () => _archiveRequest(r),
                                           style: TextButton.styleFrom(
-                                            foregroundColor: Colors.red.shade700,
+                                            foregroundColor:
+                                                Colors.red.shade700,
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 6),
                                             minimumSize: Size.zero,
@@ -389,7 +399,6 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     );
   }
 
-  // Walk-in request creation with resident lookup
   void _newWalkInDialog() {
     final nameCtrl = TextEditingController();
     final addressCtrl = TextEditingController();
@@ -413,7 +422,11 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   .map((c) => (c['name'] ?? '').toString())
                   .where((s) => s.isNotEmpty)
                   .toList()
-              : ['Barangay Clearance', 'Certificate of Residency', 'Certificate of Indigency'];
+              : [
+                  'Barangay Clearance',
+                  'Certificate of Residency',
+                  'Certificate of Indigency',
+                ];
 
           return AlertDialog(
             title: const Text('New Walk-in Document Request'),
@@ -429,7 +442,8 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                         initialValue: matchedResident,
                         isExpanded: true,
                         decoration: const InputDecoration(
-                          labelText: 'Quick Lookup: Registered Resident (Optional)',
+                          labelText:
+                              'Quick Lookup: Registered Resident (Optional)',
                         ),
                         items: [
                           const DropdownMenuItem<dynamic>(
@@ -450,13 +464,12 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                           setDialogState(() {
                             matchedResident = val;
                             if (val != null) {
-                              nameCtrl.text = (val['full_name'] ?? '').toString();
-                              addressCtrl.text = (val['address'] ?? '').toString();
+                              nameCtrl.text =
+                                  (val['full_name'] ?? '').toString();
+                              addressCtrl.text =
+                                  (val['address'] ?? '').toString();
                               contactCtrl.text =
-                                  (val['contact_number'] ?? '').toString();
-                              if (val['is_indigent'] == true) {
-                                paymentStatus = _paymentStatuses[2];
-                              }
+                                  (val['mobile_number'] ?? '').toString();
                             }
                           });
                         },
@@ -480,7 +493,7 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                     TextField(
                       controller: contactCtrl,
                       decoration: const InputDecoration(
-                        labelText: 'Contact Number',
+                        labelText: 'Mobile / Contact Number',
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -569,7 +582,8 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                           });
                           if (!ctx.mounted) return;
                           Navigator.pop(ctx);
-                          _toast('Walk-in request recorded (2-day tracker started).');
+                          _toast(
+                              'Walk-in request recorded (2-day tracker started).');
                           _loadAll();
                         } catch (e) {
                           setDialogState(() => saving = false);
@@ -585,24 +599,26 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     );
   }
 
-  // Process, verify, update payment, and release document request
   void _processDialog(dynamic req) {
     String status = (req['status'] ?? 'Pending').toString();
     if (!_statuses.contains(status) || status == 'All') status = 'Pending';
 
-    String paymentStatus = (req['payment_status'] ?? _paymentStatuses.first).toString();
+    String paymentStatus =
+        (req['payment_status'] ?? _paymentStatuses.first).toString();
     if (!_paymentStatuses.contains(paymentStatus)) {
       paymentStatus = _paymentStatuses.first;
     }
 
     bool verifiedResident = req['is_verified_resident'] == true;
     bool verifiedVoter = req['is_verified_voter'] == true;
-    final orCtrl = TextEditingController(text: (req['or_number'] ?? '').toString());
-    final remarksCtrl = TextEditingController(text: (req['remarks'] ?? '').toString());
+    final orCtrl =
+        TextEditingController(text: (req['or_number'] ?? '').toString());
+    final remarksCtrl =
+        TextEditingController(text: (req['remarks'] ?? '').toString());
     bool saving = false;
 
-    // Auto-match against resident list by name if not yet verified
-    final reqName = (req['requester_name'] ?? '').toString().trim().toLowerCase();
+    final reqName =
+        (req['requester_name'] ?? '').toString().trim().toLowerCase();
     dynamic autoMatch;
     for (final res in _residents) {
       if ((res['full_name'] ?? '').toString().trim().toLowerCase() == reqName) {
@@ -630,7 +646,9 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   Text('Address: ${req['requester_address'] ?? '—'}'),
                   Text('Certificate: ${req['certificate_type'] ?? ''}'),
                   Text('Purpose: ${req['purpose'] ?? '—'}'),
-                  Text('2-Day Target Release: ${_fmtDate(req['target_release_date']?.toString())}'),
+                  Text(
+                    '2-Day Target Release: ${_fmtDate(req['target_release_date']?.toString())}',
+                  ),
                   const Divider(height: 20),
                   if (autoMatch != null && !verifiedResident)
                     Container(
@@ -642,11 +660,12 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.verified_user, color: green, size: 18),
+                          const Icon(Icons.verified_user,
+                              color: green, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Match found in Resident List (${autoMatch['is_voter'] == true ? 'Registered Voter' : 'Non-Voter'}).',
+                              'Match found in Resident Profiling (${autoMatch['is_voter'] == true ? 'Registered Voter' : 'Non-Voter'}).',
                               style: const TextStyle(fontSize: 12),
                             ),
                           ),
@@ -682,7 +701,9 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: status,
-                    decoration: const InputDecoration(labelText: 'Request Status'),
+                    isExpanded: true,
+                    decoration:
+                        const InputDecoration(labelText: 'Request Status'),
                     items: _statuses
                         .where((s) => s != 'All')
                         .map((s) => DropdownMenuItem(value: s, child: Text(s)))
@@ -743,7 +764,8 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                         'remarks': remarksCtrl.text.trim(),
                       };
                       if (status == 'Released') {
-                        updates['released_at'] = DateTime.now().toIso8601String();
+                        updates['released_at'] =
+                            DateTime.now().toIso8601String();
                       }
 
                       try {
