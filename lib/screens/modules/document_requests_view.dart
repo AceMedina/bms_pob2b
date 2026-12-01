@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/certificate_pdf_service.dart';
+import '../../widgets/certificate_preview_dialog.dart';
 import '../../widgets/portal_widgets.dart';
 
 class DocumentRequestsView extends StatefulWidget {
@@ -16,6 +18,9 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
   List<dynamic> _requests = [];
   List<dynamic> _certificates = [];
   List<dynamic> _residents = [];
+  String? _punongBarangay;
+  String? _barangaySecretary;
+  String? _healthWorker;
   bool _loading = true;
   String _statusFilter = 'All';
 
@@ -26,12 +31,6 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     'Ready for Pick-up',
     'Released',
     'Rejected',
-  ];
-
-  static const _paymentStatuses = [
-    'Unpaid',
-    'Paid at Municipal Hall',
-    'Exempt (Indigent / First-Time Jobseeker)',
   ];
 
   @override
@@ -62,13 +61,38 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                 'id, full_name, address, is_voter, is_resident_voter, mobile_number, birthdate, civil_status, citizenship')
             .eq('is_archived', false)
             .order('full_name', ascending: true),
+        _db
+            .from('officials')
+            .select('full_name, position')
+            .eq('is_active', true),
       ]);
+
+      String? captain;
+      String? secretary;
+      String? healthWorker;
+      for (final off in (results[3] as List)) {
+        final pos = (off['position'] ?? '').toString().toLowerCase();
+        final name = (off['full_name'] ?? '').toString().trim();
+        if (name.isEmpty) continue;
+        if (pos.contains('punong barangay') || pos.contains('captain')) {
+          captain ??= name;
+        } else if (pos.contains('secretary')) {
+          secretary ??= name;
+        } else if (pos.contains('health') ||
+            pos.contains('bhw') ||
+            pos.contains('medical')) {
+          healthWorker ??= name;
+        }
+      }
 
       if (!mounted) return;
       setState(() {
         _requests = results[0] as List;
         _certificates = results[1] as List;
         _residents = results[2] as List;
+        _punongBarangay = captain;
+        _barangaySecretary = secretary;
+        _healthWorker = healthWorker;
         _loading = false;
       });
     } catch (e) {
@@ -87,6 +111,39 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     );
   }
 
+  dynamic _findLinkedResident(dynamic req) {
+    final resId = req['resident_id'];
+    if (resId != null) {
+      for (final res in _residents) {
+        if (res['id'] == resId) return res;
+      }
+    }
+    final reqName =
+        (req['requester_name'] ?? '').toString().trim().toLowerCase();
+    if (reqName.isNotEmpty) {
+      for (final res in _residents) {
+        if ((res['full_name'] ?? '').toString().trim().toLowerCase() ==
+            reqName) {
+          return res;
+        }
+      }
+    }
+    return null;
+  }
+
+  int? _computeAge(String? rawBirthdate) {
+    if (rawBirthdate == null || rawBirthdate.isEmpty) return null;
+    final dob = DateTime.tryParse(rawBirthdate);
+    if (dob == null) return null;
+    final now = DateTime.now();
+    int age = now.year - dob.year;
+    if (now.month < dob.month ||
+        (now.month == dob.month && now.day < dob.day)) {
+      age--;
+    }
+    return age >= 0 ? age : null;
+  }
+
   String _fmtDate(String? raw) {
     if (raw == null || raw.isEmpty) return '—';
     final d = DateTime.tryParse(raw);
@@ -94,6 +151,17 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  String _fmtLongDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final d = DateTime.tryParse(raw);
+    if (d == null) return raw;
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
     ];
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
@@ -131,6 +199,42 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
       default:
         return Colors.orange.shade800;
     }
+  }
+
+  void _openPrintPreview(dynamic req, {String? overridePurpose}) {
+    final linkedRes = _findLinkedResident(req);
+    final rawDetails = req['certificate_details'];
+    final details = rawDetails is Map
+        ? Map<String, dynamic>.from(rawDetails)
+        : <String, dynamic>{};
+
+    // Backfill birthdate & age from resident profile if not explicitly entered
+    final rawDob = linkedRes?['birthdate']?.toString();
+    if ((details['birthdate'] ?? '').toString().trim().isEmpty &&
+        rawDob != null &&
+        rawDob.isNotEmpty) {
+      details['birthdate'] = _fmtLongDate(rawDob);
+    }
+    if ((details['age'] ?? '').toString().trim().isEmpty) {
+      final age = _computeAge(rawDob);
+      if (age != null) details['age'] = '$age';
+    }
+
+    showDialog(
+      context: context,
+      builder: (_) => CertificatePreviewDialog(
+        certificateType:
+            (req['certificate_type'] ?? 'Barangay Clearance').toString(),
+        requesterName: (req['requester_name'] ?? '').toString(),
+        requesterAddress: (req['requester_address'] ?? '').toString(),
+        purpose: overridePurpose ?? (req['purpose'] ?? '').toString(),
+        controlNumber: (req['control_number'] ?? '').toString(),
+        details: details,
+        punongBarangay: _punongBarangay,
+        barangaySecretary: _barangaySecretary,
+        healthWorker: _healthWorker,
+      ),
+    );
   }
 
   Future<void> _archiveRequest(dynamic req) async {
@@ -215,14 +319,107 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                 ),
               ),
               PrimaryPillButton(
-                label: '+ Walk-in Request',
-                onPressed: _newWalkInDialog,
+                label: '+ New Request',
+                onPressed: _newRequestDialog,
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const TableHeader(
-            ['CONTROL #', 'REQUESTER', 'CERTIFICATE', '2-DAY TRACKER', 'STATUS', 'ACTION'],
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: const BoxDecoration(
+              color: Color(0xFFE5E7EB),
+              border: Border(bottom: BorderSide(color: line)),
+            ),
+            child: const Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'CONTROL #',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'REQUESTER',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'CERTIFICATE',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    '2-DAY TRACKER',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'STATUS',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'ACTION',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: _loading
@@ -248,16 +445,21 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                                 (r['certificate_type'] ?? '').toString();
                             final status =
                                 (r['status'] ?? 'Pending').toString();
+                            final linkedRes = _findLinkedResident(r);
                             final isVerified =
-                                r['is_verified_resident'] == true;
-                            final isVoter = r['is_verified_voter'] == true;
+                                r['is_verified_resident'] == true ||
+                                    linkedRes != null;
+                            final isVoter = linkedRes?['is_voter'] == true;
                             final tracker = _trackerLabel(r);
                             final isOverdue = tracker.startsWith('Overdue');
+                            final canPrint = status == 'Verified' ||
+                                status == 'Ready for Pick-up' ||
+                                status == 'Released';
 
                             return Container(
-                              height: 56,
+                              height: 58,
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 18),
+                                  const EdgeInsets.symmetric(horizontal: 14),
                               decoration: BoxDecoration(
                                 color: i.isEven
                                     ? Colors.white
@@ -269,75 +471,106 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                               child: Row(
                                 children: [
                                   Expanded(
-                                    child: Text(
-                                      ctrlNum,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: navy,
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4),
+                                      child: Text(
+                                        ctrlNum,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: navy,
+                                        ),
                                       ),
                                     ),
                                   ),
                                   Expanded(
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          name,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
+                                    flex: 4,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            name,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
-                                        ),
-                                        Text(
-                                          isVerified
-                                              ? (isVoter
-                                                  ? 'Verified · Voter'
-                                                  : 'Verified Resident')
-                                              : 'Unverified / Walk-in',
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            color: isVerified
-                                                ? green
-                                                : Colors.black54,
+                                          Text(
+                                            isVerified
+                                                ? (isVoter
+                                                    ? 'Registered · Voter'
+                                                    : 'Registered Resident')
+                                                : 'Unlisted Resident',
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              color: isVerified
+                                                  ? green
+                                                  : Colors.black54,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      cert,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      tracker,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: isOverdue
-                                            ? FontWeight.w700
-                                            : FontWeight.normal,
-                                        color: isOverdue
-                                            ? Colors.red.shade700
-                                            : Colors.black87,
+                                        ],
                                       ),
                                     ),
                                   ),
                                   Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      child: Text(
+                                        cert,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4),
+                                      child: Text(
+                                        tracker,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: isOverdue
+                                              ? FontWeight.w700
+                                              : FontWeight.normal,
+                                          color: isOverdue
+                                              ? Colors.red.shade700
+                                              : Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Center(
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 3),
+                                            horizontal: 10, vertical: 3),
                                         decoration: BoxDecoration(
                                           color: _statusColor(status)
                                               .withValues(alpha: 0.12),
@@ -346,6 +579,8 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                                         ),
                                         child: Text(
                                           status,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 11,
@@ -357,34 +592,68 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                                     ),
                                   ),
                                   Expanded(
-                                    child: Row(
-                                      children: [
-                                        TextButton(
-                                          onPressed: () => _processDialog(r),
-                                          style: TextButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 6),
-                                            minimumSize: Size.zero,
-                                          ),
-                                          child: const Text('Process',
-                                              style: TextStyle(fontSize: 12)),
+                                    flex: 3,
+                                    child: Center(
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  _processDialog(r),
+                                              style: TextButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6),
+                                                minimumSize: Size.zero,
+                                              ),
+                                              child: const Text('Process',
+                                                  style:
+                                                      TextStyle(fontSize: 12)),
+                                            ),
+                                            if (canPrint) ...[
+                                              const Text('|',
+                                                  style: TextStyle(
+                                                      color: Colors.black26)),
+                                              TextButton(
+                                                onPressed: () =>
+                                                    _openPrintPreview(r),
+                                                style: TextButton.styleFrom(
+                                                  foregroundColor: green,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(horizontal: 6),
+                                                  minimumSize: Size.zero,
+                                                ),
+                                                child: const Text('Print',
+                                                    style: TextStyle(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700)),
+                                              ),
+                                            ],
+                                            const Text('|',
+                                                style: TextStyle(
+                                                    color: Colors.black26)),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  _archiveRequest(r),
+                                              style: TextButton.styleFrom(
+                                                foregroundColor:
+                                                    Colors.red.shade700,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6),
+                                                minimumSize: Size.zero,
+                                              ),
+                                              child: const Text('Archive',
+                                                  style:
+                                                      TextStyle(fontSize: 12)),
+                                            ),
+                                          ],
                                         ),
-                                        const Text('|',
-                                            style: TextStyle(
-                                                color: Colors.black26)),
-                                        TextButton(
-                                          onPressed: () => _archiveRequest(r),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor:
-                                                Colors.red.shade700,
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 6),
-                                            minimumSize: Size.zero,
-                                          ),
-                                          child: const Text('Archive',
-                                              style: TextStyle(fontSize: 12)),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -399,19 +668,334 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     );
   }
 
-  void _newWalkInDialog() {
+  List<Widget> _buildDynamicFields({
+    required CertificateTemplateKind kind,
+    required TextEditingController businessNameCtrl,
+    required TextEditingController businessNatureCtrl,
+    required TextEditingController ctcNoCtrl,
+    required TextEditingController ctcIssuedOnCtrl,
+    required TextEditingController ageCtrl,
+    required TextEditingController occupationCtrl,
+    required TextEditingController incomeCtrl,
+    required TextEditingController residencySinceCtrl,
+    required TextEditingController yearsResidingCtrl,
+    required TextEditingController dobCtrl,
+    required TextEditingController pobCtrl,
+    required TextEditingController genderCtrl,
+    required TextEditingController relationshipCtrl,
+    required TextEditingController repNameCtrl,
+    required TextEditingController minorNameCtrl,
+    required TextEditingController minorAgeCtrl,
+    required TextEditingController partnerNameCtrl,
+    required TextEditingController cohabSinceCtrl,
+  }) {
+    final fields = <Widget>[];
+
+    switch (kind) {
+      case CertificateTemplateKind.businessPermit:
+        fields.addAll([
+          TextField(
+            controller: businessNameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Business Name (per DTI Registration) *',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: businessNatureCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Nature of Business (e.g., Sari-Sari Store, Eatery) *',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: ctcNoCtrl,
+                  decoration: const InputDecoration(labelText: 'CTC No.'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: ctcIssuedOnCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'CTC Date Issued (e.g., Jan. 15, 2026)',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ]);
+        break;
+
+      case CertificateTemplateKind.attestation:
+        fields.addAll([
+          Row(
+            children: [
+              SizedBox(
+                width: 100,
+                child: TextField(
+                  controller: ageCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Age *'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: occupationCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Occupation (e.g., Driver, Vendor) *',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: incomeCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Monthly Income in PHP (e.g., 6,000.00) *',
+            ),
+          ),
+        ]);
+        break;
+
+      case CertificateTemplateKind.residency:
+        fields.add(
+          TextField(
+            controller: residencySinceCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Residing in Poblacion II-B Since (Year, e.g., 2021) *',
+            ),
+          ),
+        );
+        break;
+
+      case CertificateTemplateKind.firstTimeJobSeeker:
+        fields.add(
+          TextField(
+            controller: yearsResidingCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Years Residing in Poblacion II-B (e.g., 5) *',
+            ),
+          ),
+        );
+        break;
+
+      case CertificateTemplateKind.comelec:
+        fields.addAll([
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: dobCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Date of Birth (e.g., AUGUST 7, 1965) *',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 130,
+                child: TextField(
+                  controller: genderCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Gender *',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: pobCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Place of Birth (e.g., IMUS, CAVITE) *',
+            ),
+          ),
+        ]);
+        break;
+
+      case CertificateTemplateKind.centenarianHealth:
+        fields.addAll([
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: dobCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Grantee Date of Birth (e.g., March 13, 1946) *',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 100,
+                child: TextField(
+                  controller: ageCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Age *'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: repNameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Representative / Claimant Name *',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 150,
+                child: TextField(
+                  controller: relationshipCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Relationship (e.g., Sister) *',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ]);
+        break;
+
+      case CertificateTemplateKind.guardianship:
+        fields.add(
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: minorNameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Minor / Ward Full Name *',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 110,
+                child: TextField(
+                  controller: minorAgeCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Minor Age *'),
+                ),
+              ),
+            ],
+          ),
+        );
+        break;
+
+      case CertificateTemplateKind.cohabitation:
+        fields.addAll([
+          TextField(
+            controller: partnerNameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Partner / Spouse Full Name *',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: cohabSinceCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Living Together Since (Year, e.g., 2020) *',
+            ),
+          ),
+        ]);
+        break;
+
+      default:
+        break;
+    }
+
+    if (fields.isEmpty) return const [];
+
+    return [
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF4F7FB),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: navy.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.article_outlined, size: 16, color: navy),
+                SizedBox(width: 6),
+                Text(
+                  'Additional Certificate Details',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: navy,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...fields,
+          ],
+        ),
+      ),
+    ];
+  }
+
+  void _newRequestDialog() {
     final nameCtrl = TextEditingController();
     final addressCtrl = TextEditingController();
-    final contactCtrl = TextEditingController();
     final purposeCtrl = TextEditingController();
 
-    dynamic matchedResident;
+    // Certificate-specific controllers
+    final businessNameCtrl = TextEditingController();
+    final businessNatureCtrl = TextEditingController();
+    final ctcNoCtrl = TextEditingController();
+    final ctcIssuedOnCtrl = TextEditingController();
+    final ageCtrl = TextEditingController();
+    final occupationCtrl = TextEditingController();
+    final incomeCtrl = TextEditingController();
+    final residencySinceCtrl = TextEditingController(text: '2021');
+    final yearsResidingCtrl = TextEditingController();
+    final dobCtrl = TextEditingController();
+    final pobCtrl = TextEditingController();
+    final genderCtrl = TextEditingController();
+    final relationshipCtrl = TextEditingController();
+    final repNameCtrl = TextEditingController();
+    final minorNameCtrl = TextEditingController();
+    final minorAgeCtrl = TextEditingController();
+    final partnerNameCtrl = TextEditingController();
+    final cohabSinceCtrl = TextEditingController();
+
+    bool isRegisteredResident = _residents.isNotEmpty;
+    dynamic selectedResident;
     String selectedCert = _certificates.isNotEmpty
         ? (_certificates.first['name'] ?? 'Barangay Clearance').toString()
         : 'Barangay Clearance';
-    String paymentStatus = _paymentStatuses.first;
-    final orCtrl = TextEditingController();
     bool saving = false;
+
+    void applyResidentProfile(dynamic res) {
+      if (res == null) return;
+      nameCtrl.text = (res['full_name'] ?? '').toString();
+      addressCtrl.text = (res['address'] ?? '').toString();
+      final rawDob = res['birthdate']?.toString();
+      if (rawDob != null && rawDob.isNotEmpty) {
+        dobCtrl.text = _fmtLongDate(rawDob);
+        final computedAge = _computeAge(rawDob);
+        if (computedAge != null) ageCtrl.text = '$computedAge';
+      }
+    }
 
     showDialog(
       context: context,
@@ -428,74 +1012,97 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   'Certificate of Indigency',
                 ];
 
+          final activeKind = CertificatePdfService.resolveKind(selectedCert);
+          final showPurpose =
+              activeKind != CertificateTemplateKind.businessPermit &&
+                  activeKind != CertificateTemplateKind.firstTimeJobSeeker &&
+                  activeKind != CertificateTemplateKind.attestation &&
+                  activeKind != CertificateTemplateKind.centenarianHealth;
+
           return AlertDialog(
-            title: const Text('New Walk-in Document Request'),
+            title: const Text('New Document Request'),
             content: SizedBox(
-              width: 480,
+              width: 500,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_residents.isNotEmpty) ...[
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment<bool>(
+                          value: true,
+                          icon: Icon(Icons.person_search, size: 16),
+                          label: Text('Registered Resident'),
+                        ),
+                        ButtonSegment<bool>(
+                          value: false,
+                          icon: Icon(Icons.edit_note, size: 16),
+                          label: Text('Unlisted / Manual'),
+                        ),
+                      ],
+                      selected: {isRegisteredResident},
+                      onSelectionChanged: (selection) {
+                        setDialogState(() {
+                          isRegisteredResident = selection.first;
+                          if (!isRegisteredResident) {
+                            selectedResident = null;
+                            nameCtrl.clear();
+                            addressCtrl.clear();
+                            dobCtrl.clear();
+                            ageCtrl.clear();
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (isRegisteredResident) ...[
                       DropdownButtonFormField<dynamic>(
-                        initialValue: matchedResident,
+                        initialValue: selectedResident,
                         isExpanded: true,
                         decoration: const InputDecoration(
-                          labelText:
-                              'Quick Lookup: Registered Resident (Optional)',
+                          labelText: 'Select Resident *',
                         ),
-                        items: [
-                          const DropdownMenuItem<dynamic>(
-                            value: null,
-                            child: Text('— Manual Entry / Non-listed —'),
-                          ),
-                          ..._residents.map(
-                            (res) => DropdownMenuItem<dynamic>(
-                              value: res,
-                              child: Text(
-                                '${res['full_name']} (${res['is_voter'] == true ? 'Voter' : 'Non-Voter'})',
-                                overflow: TextOverflow.ellipsis,
+                        items: _residents
+                            .map(
+                              (res) => DropdownMenuItem<dynamic>(
+                                value: res,
+                                child: Text(
+                                  '${res['full_name']} (${res['is_voter'] == true ? 'Voter' : 'Non-Voter'})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
+                            )
+                            .toList(),
                         onChanged: (val) {
                           setDialogState(() {
-                            matchedResident = val;
-                            if (val != null) {
-                              nameCtrl.text =
-                                  (val['full_name'] ?? '').toString();
-                              addressCtrl.text =
-                                  (val['address'] ?? '').toString();
-                              contactCtrl.text =
-                                  (val['mobile_number'] ?? '').toString();
-                            }
+                            selectedResident = val;
+                            applyResidentProfile(val);
                           });
                         },
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: addressCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Address (Auto-filled from Profile) *',
+                        ),
+                      ),
+                    ] else ...[
+                      TextField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name *',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: addressCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Complete Address *',
+                        ),
+                      ),
                     ],
-                    TextField(
-                      controller: nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Requester Full Name *',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: addressCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Complete Address *',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: contactCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Mobile / Contact Number',
-                      ),
-                    ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       initialValue: certList.contains(selectedCert)
@@ -512,36 +1119,39 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                         if (v != null) setDialogState(() => selectedCert = v);
                       },
                     ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: purposeCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Purpose (e.g., Employment, Scholarship, ID)',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: paymentStatus,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Municipal Hall Payment Status',
-                      ),
-                      items: _paymentStatuses
-                          .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setDialogState(() => paymentStatus = v);
-                      },
-                    ),
-                    if (paymentStatus == 'Paid at Municipal Hall') ...[
+                    if (showPurpose) ...[
                       const SizedBox(height: 8),
                       TextField(
-                        controller: orCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Official Receipt (OR) Number',
+                        controller: purposeCtrl,
+                        decoration: InputDecoration(
+                          labelText: activeKind ==
+                                  CertificateTemplateKind.comelec
+                              ? 'Purpose (e.g., COMELEC REGISTRATION)'
+                              : 'Purpose (e.g., Employment, Scholarship, ID)',
                         ),
                       ),
                     ],
+                    ..._buildDynamicFields(
+                      kind: activeKind,
+                      businessNameCtrl: businessNameCtrl,
+                      businessNatureCtrl: businessNatureCtrl,
+                      ctcNoCtrl: ctcNoCtrl,
+                      ctcIssuedOnCtrl: ctcIssuedOnCtrl,
+                      ageCtrl: ageCtrl,
+                      occupationCtrl: occupationCtrl,
+                      incomeCtrl: incomeCtrl,
+                      residencySinceCtrl: residencySinceCtrl,
+                      yearsResidingCtrl: yearsResidingCtrl,
+                      dobCtrl: dobCtrl,
+                      pobCtrl: pobCtrl,
+                      genderCtrl: genderCtrl,
+                      relationshipCtrl: relationshipCtrl,
+                      repNameCtrl: repNameCtrl,
+                      minorNameCtrl: minorNameCtrl,
+                      minorAgeCtrl: minorAgeCtrl,
+                      partnerNameCtrl: partnerNameCtrl,
+                      cohabSinceCtrl: cohabSinceCtrl,
+                    ),
                   ],
                 ),
               ),
@@ -555,8 +1165,72 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                 onPressed: saving
                     ? null
                     : () async {
-                        if (nameCtrl.text.trim().isEmpty) return;
+                        if (isRegisteredResident && selectedResident == null) {
+                          _toast('Please select a resident from the list.',
+                              isError: true);
+                          return;
+                        }
+                        if (nameCtrl.text.trim().isEmpty ||
+                            addressCtrl.text.trim().isEmpty) {
+                          _toast('Please enter the full name and address.',
+                              isError: true);
+                          return;
+                        }
                         setDialogState(() => saving = true);
+
+                        dynamic linkedResident = selectedResident;
+                        if (!isRegisteredResident) {
+                          final typed = nameCtrl.text.trim().toLowerCase();
+                          for (final res in _residents) {
+                            if ((res['full_name'] ?? '')
+                                    .toString()
+                                    .trim()
+                                    .toLowerCase() ==
+                                typed) {
+                              linkedResident = res;
+                              break;
+                            }
+                          }
+                        }
+
+                        final details = <String, dynamic>{
+                          if (businessNameCtrl.text.trim().isNotEmpty)
+                            'business_name': businessNameCtrl.text.trim(),
+                          if (businessNatureCtrl.text.trim().isNotEmpty)
+                            'business_nature': businessNatureCtrl.text.trim(),
+                          if (ctcNoCtrl.text.trim().isNotEmpty)
+                            'ctc_number': ctcNoCtrl.text.trim(),
+                          if (ctcIssuedOnCtrl.text.trim().isNotEmpty)
+                            'ctc_issued_on': ctcIssuedOnCtrl.text.trim(),
+                          if (ageCtrl.text.trim().isNotEmpty)
+                            'age': ageCtrl.text.trim(),
+                          if (occupationCtrl.text.trim().isNotEmpty)
+                            'occupation': occupationCtrl.text.trim(),
+                          if (incomeCtrl.text.trim().isNotEmpty)
+                            'monthly_income': incomeCtrl.text.trim(),
+                          if (residencySinceCtrl.text.trim().isNotEmpty)
+                            'residency_since': residencySinceCtrl.text.trim(),
+                          if (yearsResidingCtrl.text.trim().isNotEmpty)
+                            'years_residing': yearsResidingCtrl.text.trim(),
+                          if (dobCtrl.text.trim().isNotEmpty)
+                            'birthdate': dobCtrl.text.trim(),
+                          if (pobCtrl.text.trim().isNotEmpty)
+                            'place_of_birth': pobCtrl.text.trim(),
+                          if (genderCtrl.text.trim().isNotEmpty)
+                            'gender': genderCtrl.text.trim(),
+                          if (relationshipCtrl.text.trim().isNotEmpty)
+                            'relationship': relationshipCtrl.text.trim(),
+                          if (repNameCtrl.text.trim().isNotEmpty)
+                            'representative_name': repNameCtrl.text.trim(),
+                          if (minorNameCtrl.text.trim().isNotEmpty)
+                            'minor_name': minorNameCtrl.text.trim(),
+                          if (minorAgeCtrl.text.trim().isNotEmpty)
+                            'minor_age': minorAgeCtrl.text.trim(),
+                          if (partnerNameCtrl.text.trim().isNotEmpty)
+                            'partner_name': partnerNameCtrl.text.trim(),
+                          if (cohabSinceCtrl.text.trim().isNotEmpty)
+                            'cohabitation_since': cohabSinceCtrl.text.trim(),
+                        };
 
                         final due = DateTime.now().add(const Duration(days: 2));
                         final isoDue =
@@ -564,26 +1238,25 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
 
                         try {
                           await _db.from('document_requests').insert({
-                            'resident_id': matchedResident?['id'],
-                            'requester_name': nameCtrl.text.trim(),
+                            'resident_id': linkedResident?['id'],
+                            'requester_name': linkedResident != null
+                                ? (linkedResident['full_name'] ??
+                                        nameCtrl.text.trim())
+                                    .toString()
+                                : nameCtrl.text.trim(),
                             'requester_address': addressCtrl.text.trim(),
-                            'contact_number': contactCtrl.text.trim(),
                             'certificate_type': selectedCert,
                             'purpose': purposeCtrl.text.trim(),
-                            'is_verified_resident': matchedResident != null,
-                            'is_verified_voter':
-                                matchedResident?['is_voter'] == true,
-                            'payment_status': paymentStatus,
-                            'or_number': orCtrl.text.trim(),
+                            'certificate_details': details,
+                            'is_verified_resident': linkedResident != null,
                             'target_release_date': isoDue,
-                            'status': matchedResident != null
+                            'status': linkedResident != null
                                 ? 'Verified'
                                 : 'Pending',
                           });
                           if (!ctx.mounted) return;
                           Navigator.pop(ctx);
-                          _toast(
-                              'Walk-in request recorded (2-day tracker started).');
+                          _toast('Document request recorded.');
                           _loadAll();
                         } catch (e) {
                           setDialogState(() => saving = false);
@@ -603,29 +1276,13 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     String status = (req['status'] ?? 'Pending').toString();
     if (!_statuses.contains(status) || status == 'All') status = 'Pending';
 
-    String paymentStatus =
-        (req['payment_status'] ?? _paymentStatuses.first).toString();
-    if (!_paymentStatuses.contains(paymentStatus)) {
-      paymentStatus = _paymentStatuses.first;
-    }
-
     bool verifiedResident = req['is_verified_resident'] == true;
-    bool verifiedVoter = req['is_verified_voter'] == true;
-    final orCtrl =
-        TextEditingController(text: (req['or_number'] ?? '').toString());
+    dynamic linkedResidentId = req['resident_id'];
     final remarksCtrl =
         TextEditingController(text: (req['remarks'] ?? '').toString());
     bool saving = false;
 
-    final reqName =
-        (req['requester_name'] ?? '').toString().trim().toLowerCase();
-    dynamic autoMatch;
-    for (final res in _residents) {
-      if ((res['full_name'] ?? '').toString().trim().toLowerCase() == reqName) {
-        autoMatch = res;
-        break;
-      }
-    }
+    final autoMatch = _findLinkedResident(req);
 
     showDialog(
       context: context,
@@ -645,12 +1302,14 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   ),
                   Text('Address: ${req['requester_address'] ?? '—'}'),
                   Text('Certificate: ${req['certificate_type'] ?? ''}'),
-                  Text('Purpose: ${req['purpose'] ?? '—'}'),
+                  if ((req['purpose'] ?? '').toString().trim().isNotEmpty)
+                    Text('Purpose: ${req['purpose']}'),
                   Text(
                     '2-Day Target Release: ${_fmtDate(req['target_release_date']?.toString())}',
                   ),
                   const Divider(height: 20),
-                  if (autoMatch != null && !verifiedResident)
+                  if (autoMatch != null &&
+                      (!verifiedResident || linkedResidentId == null))
                     Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(10),
@@ -665,19 +1324,19 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Match found in Resident Profiling (${autoMatch['is_voter'] == true ? 'Registered Voter' : 'Non-Voter'}).',
+                              'Matched to ${autoMatch['full_name']} in Resident Profiling (${autoMatch['is_voter'] == true ? 'Voter' : 'Non-Voter'}).',
                               style: const TextStyle(fontSize: 12),
                             ),
                           ),
                           TextButton(
                             onPressed: () {
                               setDialogState(() {
+                                linkedResidentId = autoMatch['id'];
                                 verifiedResident = true;
-                                verifiedVoter = autoMatch['is_voter'] == true;
                                 if (status == 'Pending') status = 'Verified';
                               });
                             },
-                            child: const Text('Apply'),
+                            child: const Text('Link & Verify'),
                           ),
                         ],
                       ),
@@ -688,14 +1347,6 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                     onChanged: (v) =>
                         setDialogState(() => verifiedResident = v ?? false),
                     title: const Text('Verified Poblacion II-B Resident',
-                        style: TextStyle(fontSize: 13)),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: verifiedVoter,
-                    onChanged: (v) =>
-                        setDialogState(() => verifiedVoter = v ?? false),
-                    title: const Text('Verified Registered Voter',
                         style: TextStyle(fontSize: 13)),
                   ),
                   const SizedBox(height: 8),
@@ -713,27 +1364,6 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                     },
                   ),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: paymentStatus,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Municipal Hall Payment Status',
-                    ),
-                    items: _paymentStatuses
-                        .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => paymentStatus = v);
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: orCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Municipal Official Receipt (OR) #',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   TextField(
                     controller: remarksCtrl,
                     maxLines: 2,
@@ -746,6 +1376,11 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
             ),
           ),
           actions: [
+            TextButton.icon(
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: const Text('Preview / Print'),
+              onPressed: saving ? null : () => _openPrintPreview(req),
+            ),
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
               child: const Text('Cancel'),
@@ -756,17 +1391,11 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   : () async {
                       setDialogState(() => saving = true);
                       final updates = <String, dynamic>{
+                        'resident_id': linkedResidentId,
                         'status': status,
                         'is_verified_resident': verifiedResident,
-                        'is_verified_voter': verifiedVoter,
-                        'payment_status': paymentStatus,
-                        'or_number': orCtrl.text.trim(),
                         'remarks': remarksCtrl.text.trim(),
                       };
-                      if (status == 'Released') {
-                        updates['released_at'] =
-                            DateTime.now().toIso8601String();
-                      }
 
                       try {
                         await _db
