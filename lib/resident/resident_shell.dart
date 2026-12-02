@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/portal_widgets.dart';
+import 'chat/chat_panel.dart';
 import 'resident_pages.dart';
 
 const residentGradient = LinearGradient(
@@ -54,6 +55,21 @@ class _ResidentShellState extends State<ResidentShell> {
       final compact = c.maxWidth < 600;
 
       return Scaffold(
+        floatingActionButton: c.maxWidth >= 600
+            ? FloatingActionButton.extended(
+                onPressed: () => showChatAssistant(context),
+                backgroundColor: green,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Ask about certificates'),
+              )
+            : FloatingActionButton(
+                onPressed: () => showChatAssistant(context),
+                backgroundColor: green,
+                foregroundColor: Colors.white,
+                tooltip: 'Ask about certificates',
+                child: const Icon(Icons.chat_bubble_outline),
+              ),
         bottomNavigationBar: wide
             ? null
             : NavigationBar(
