@@ -185,6 +185,30 @@ class _ResidentsViewState extends State<ResidentsView> {
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
+  Widget _datePickerBox({
+    required String label,
+    required DateTime? value,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: InputDecorator(
+        decoration: standardDropdownDecoration(label).copyWith(
+          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 17),
+        ),
+        child: Text(
+          value == null ? 'YYYY-MM-DD' : _fmtDateYmd(value),
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: value == null ? const Color(0xFF6B7280) : Colors.black87,
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openFilterDialog() {
     String tempType = _typeFilter;
     String tempSex = _sexFilter;
@@ -194,100 +218,86 @@ class _ResidentsViewState extends State<ResidentsView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Filter Residents'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: tempType,
-                  isExpanded: true,
-                  decoration:
-                      const InputDecoration(labelText: 'Type of Resident'),
-                  items: ['All', ..._residentTypes]
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => tempType = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: tempSex,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Sex'),
-                  items: ['All', ..._sexes]
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => tempSex = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: tempCivil,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Civil Status'),
-                  items: ['All', ..._civilStatuses]
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => tempCivil = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: tempVoter,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Voter Status'),
-                  items: const [
-                    DropdownMenuItem(value: 'All', child: Text('All')),
-                    DropdownMenuItem(
-                        value: 'Registered Voter',
-                        child: Text('Registered Voter')),
-                    DropdownMenuItem(
-                        value: 'Resident Voter', child: Text('Resident Voter')),
-                    DropdownMenuItem(
-                        value: 'Non-Voter', child: Text('Non-Voter')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => tempVoter = v);
-                  },
-                ),
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'Filter Residents',
+          maxWidth: 420,
+          saveLabel: 'Apply',
+          fields: [
+            DropdownButtonFormField<String>(
+              initialValue: tempType,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Type of Resident'),
+              items: ['All', ..._residentTypes]
+                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => tempType = v);
+              },
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: tempSex,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Sex'),
+              items: ['All', ..._sexes]
+                  .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => tempSex = v);
+              },
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: tempCivil,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Civil Status'),
+              items: ['All', ..._civilStatuses]
+                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => tempCivil = v);
+              },
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: tempVoter,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Voter Status'),
+              items: const [
+                DropdownMenuItem(value: 'All', child: Text('All')),
+                DropdownMenuItem(
+                    value: 'Registered Voter', child: Text('Registered Voter')),
+                DropdownMenuItem(
+                    value: 'Resident Voter', child: Text('Resident Voter')),
+                DropdownMenuItem(
+                    value: 'Non-Voter', child: Text('Non-Voter')),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                setDialogState(() {
-                  tempType = 'All';
-                  tempSex = 'All';
-                  tempCivil = 'All';
-                  tempVoter = 'All';
-                });
+              onChanged: (v) {
+                if (v != null) setDialogState(() => tempVoter = v);
               },
-              child: const Text('Clear All'),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                setState(() {
-                  _typeFilter = tempType;
-                  _sexFilter = tempSex;
-                  _civilStatusFilter = tempCivil;
-                  _voterFilter = tempVoter;
-                });
-                Navigator.pop(ctx);
-              },
-              child: const Text('Apply'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  setDialogState(() {
+                    tempType = 'All';
+                    tempSex = 'All';
+                    tempCivil = 'All';
+                    tempVoter = 'All';
+                  });
+                },
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Reset filters'),
+              ),
             ),
           ],
+          onSave: () {
+            setState(() {
+              _typeFilter = tempType;
+              _sexFilter = tempSex;
+              _civilStatusFilter = tempCivil;
+              _voterFilter = tempVoter;
+            });
+            Navigator.pop(ctx);
+          },
         ),
       ),
     );
@@ -721,744 +731,539 @@ class _ResidentsViewState extends State<ResidentsView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title:
-              Text(isEdit ? 'Edit Resident Record' : 'New Resident Record'),
-          content: SizedBox(
-            width: 720,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _sectionBox(
-                    title: 'Resident Information',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: residentType,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Type of Resident *',
-                              ),
-                              items: _residentTypes
-                                  .map((t) => DropdownMenuItem(
-                                      value: t,
-                                      child: Text(t,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => residentType = v);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              icon: const Icon(Icons.calendar_today, size: 16),
-                              label: Text(
-                                dateOfTransfer == null
-                                    ? 'Date of Transfer (YYYY-MM-DD)'
-                                    : 'Transfer: ${_fmtDateYmd(dateOfTransfer!)}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              onPressed: () async {
-                                final picked = await showDatePicker(
-                                  context: ctx,
-                                  initialDate: dateOfTransfer ?? DateTime.now(),
-                                  firstDate: DateTime(1950),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (picked != null) {
-                                  setDialogState(() => dateOfTransfer = picked);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: isEdit ? 'Edit Resident Record' : 'New Resident Record',
+          maxWidth: 720,
+          saving: saving,
+          helperText: 'Fields marked with * are required for resident profiling.',
+          fields: [
+            _sectionBox(
+              title: 'Resident Information',
+              children: [
+                FormTwoCol(
+                  left: DropdownButtonFormField<String>(
+                    initialValue: residentType,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Type of Resident *'),
+                    items: _residentTypes
+                        .map((t) => DropdownMenuItem(
+                            value: t,
+                            child: Text(t, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => residentType = v);
+                    },
                   ),
-                  const SizedBox(height: 14),
-                  _sectionBox(
-                    title: 'Personal Information',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: firstNameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'First Name *',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: middleNameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Middle Name',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: lastNameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Last Name *',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          SizedBox(
-                            width: 125,
-                            child: DropdownButtonFormField<String>(
-                              initialValue: extensionName,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Extension',
-                              ),
-                              items: _extensionNames
-                                  .map((e) => DropdownMenuItem(
-                                        value: e,
-                                        child: Text(
-                                          e.isEmpty ? 'None' : e,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => extensionName = v);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              icon: const Icon(Icons.cake_outlined, size: 16),
-                              label: Text(
-                                birthdate == null
-                                    ? 'Birthdate (YYYY-MM-DD) *'
-                                    : 'Birthdate: ${_fmtDateYmd(birthdate!)}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              onPressed: () async {
-                                final picked = await showDatePicker(
-                                  context: ctx,
-                                  initialDate: birthdate ?? DateTime(1998, 1, 1),
-                                  firstDate: DateTime(1900),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (picked != null) {
-                                  setDialogState(() => birthdate = picked);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: birthplaceCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Birthplace *',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: motherResCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Residence Of Mother Upon Birth',
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: sex,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Sex *',
-                              ),
-                              items: _sexes
-                                  .map((s) => DropdownMenuItem(
-                                      value: s,
-                                      child: Text(s,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) setDialogState(() => sex = v);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: gender,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Gender',
-                              ),
-                              items: _genders
-                                  .map((g) => DropdownMenuItem(
-                                      value: g,
-                                      child: Text(g,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) setDialogState(() => gender = v);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: civilStatus,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Civil Status *',
-                              ),
-                              items: _civilStatuses
-                                  .map((c) => DropdownMenuItem(
-                                      value: c,
-                                      child: Text(c,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => civilStatus = v);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (gender == 'Others') ...[
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: genderOtherCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Specify Gender *',
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _sectionBox(
-                    title: 'Contact Information & Mail Address',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: emailCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Email',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: mobileCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Mobile Number *',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: telephoneCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Telephone Number',
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: regionCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Region *',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: provinceCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Province',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: cityMunCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'City / Municipality *',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              controller: barangayCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Barangay *',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: zipCodeCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Zip Code',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: houseBlockLotCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'House/Block/Lot No.',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: streetCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Street',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: subdivisionCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Subdivision',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _sectionBox(
-                    title: 'Identity Information',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: bloodType,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Blood Type',
-                              ),
-                              items: _bloodTypes
-                                  .map((b) => DropdownMenuItem(
-                                        value: b,
-                                        child: Text(
-                                          b.isEmpty ? 'Select...' : b,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => bloodType = v);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: heightCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                      decimal: true),
-                              decoration: const InputDecoration(
-                                labelText: 'Height (m)',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: weightCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                      decimal: true),
-                              decoration: const InputDecoration(
-                                labelText: 'Weight (kg)',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: citizenship,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Citizenship *',
-                              ),
-                              items: _citizenships
-                                  .map((c) => DropdownMenuItem(
-                                      value: c,
-                                      child: Text(c,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => citizenship = v);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: complexionCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Complexion',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<bool>(
-                              initialValue: isVoter,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Voter *',
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                    value: true, child: Text('Yes')),
-                                DropdownMenuItem(
-                                    value: false, child: Text('No')),
-                              ],
-                              onChanged: (v) {
-                                if (v != null) setDialogState(() => isVoter = v);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<bool>(
-                              initialValue: isResidentVoter,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Resident Voter *',
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                    value: true, child: Text('Yes')),
-                                DropdownMenuItem(
-                                    value: false, child: Text('No')),
-                              ],
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => isResidentVoter = v);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: lastVotedYearCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Last Voted Year',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: ethnicity,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Ethnicity (Indigenous People)',
-                              ),
-                              items: _ethnicities
-                                  .map((e) => DropdownMenuItem(
-                                      value: e,
-                                      child: Text(e,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => ethnicity = v);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: religion,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Religion',
-                              ),
-                              items: _religions
-                                  .map((r) => DropdownMenuItem(
-                                      value: r,
-                                      child: Text(r,
-                                          overflow: TextOverflow.ellipsis)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => religion = v);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (ethnicity == 'Others' || religion == 'Others') ...[
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            if (ethnicity == 'Others')
-                              Expanded(
-                                child: TextField(
-                                  controller: ethnicityOtherCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText:
-                                        'Specify Ethnicity / IP Group *',
-                                  ),
-                                ),
-                              ),
-                            if (ethnicity == 'Others' && religion == 'Others')
-                              const SizedBox(width: 10),
-                            if (religion == 'Others')
-                              Expanded(
-                                child: TextField(
-                                  controller: religionOtherCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Specify Religion *',
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: occupationCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Occupation',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: education,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Highest Educational Attainment',
-                              ),
-                              items: _educationLevels
-                                  .map((ed) => DropdownMenuItem(
-                                        value: ed,
-                                        child: Text(
-                                          ed.isEmpty ? 'Select...' : ed,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() => education = v);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final first = firstNameCtrl.text.trim();
-                      final last = lastNameCtrl.text.trim();
-                      final bplace = birthplaceCtrl.text.trim();
-                      final mobile = mobileCtrl.text.trim();
-
-                      if (first.isEmpty ||
-                          last.isEmpty ||
-                          birthdate == null ||
-                          bplace.isEmpty ||
-                          mobile.isEmpty) {
-                        _toast(
-                          'Please fill required fields: First Name, Last Name, Birthdate, Birthplace, and Mobile Number.',
-                          isError: true,
-                        );
-                        return;
-                      }
-
-                      final resolvedGender = gender == 'Others'
-                          ? genderOtherCtrl.text.trim()
-                          : gender;
-                      final resolvedEthnicity = ethnicity == 'Others'
-                          ? ethnicityOtherCtrl.text.trim()
-                          : ethnicity;
-                      final resolvedReligion = religion == 'Others'
-                          ? religionOtherCtrl.text.trim()
-                          : religion;
-
-                      if ((gender == 'Others' && resolvedGender.isEmpty) ||
-                          (ethnicity == 'Others' &&
-                              resolvedEthnicity.isEmpty) ||
-                          (religion == 'Others' && resolvedReligion.isEmpty)) {
-                        _toast(
-                          'Please specify details for any "Others" selection.',
-                          isError: true,
-                        );
-                        return;
-                      }
-
-                      setDialogState(() => saving = true);
-
-                      final payload = {
-                        'resident_type': residentType,
-                        'date_of_transfer': dateOfTransfer == null
-                            ? null
-                            : _fmtDateYmd(dateOfTransfer!),
-                        'first_name': first,
-                        'middle_name': middleNameCtrl.text.trim(),
-                        'last_name': last,
-                        'extension_name': extensionName,
-                        'birthdate': _fmtDateYmd(birthdate!),
-                        'birthplace': bplace,
-                        'residence_of_mother_upon_birth':
-                            motherResCtrl.text.trim(),
-                        'sex': sex,
-                        'gender': resolvedGender,
-                        'civil_status': civilStatus,
-                        'email': emailCtrl.text.trim(),
-                        'mobile_number': mobile,
-                        'telephone_number': telephoneCtrl.text.trim(),
-                        'region': regionCtrl.text.trim().isEmpty
-                            ? 'Region IV-A (CALABARZON)'
-                            : regionCtrl.text.trim(),
-                        'province': provinceCtrl.text.trim(),
-                        'city_municipality': cityMunCtrl.text.trim().isEmpty
-                            ? 'City of Imus'
-                            : cityMunCtrl.text.trim(),
-                        'barangay': barangayCtrl.text.trim().isEmpty
-                            ? 'Poblacion II-B'
-                            : barangayCtrl.text.trim(),
-                        'house_block_lot': houseBlockLotCtrl.text.trim(),
-                        'street': streetCtrl.text.trim(),
-                        'subdivision': subdivisionCtrl.text.trim(),
-                        'zip_code': zipCodeCtrl.text.trim(),
-                        'blood_type': bloodType,
-                        'height_m': double.tryParse(heightCtrl.text.trim()),
-                        'weight_kg': double.tryParse(weightCtrl.text.trim()),
-                        'citizenship': citizenship,
-                        'complexion': complexionCtrl.text.trim(),
-                        'is_voter': isVoter,
-                        'is_resident_voter': isResidentVoter,
-                        'last_voted_year':
-                            int.tryParse(lastVotedYearCtrl.text.trim()),
-                        'ethnicity': resolvedEthnicity,
-                        'religion': resolvedReligion,
-                        'occupation': occupationCtrl.text.trim(),
-                        'educational_attainment': education,
-                        'status': 'Approved',
-                        'is_archived': false,
-                      };
-
-                      try {
-                        if (isEdit) {
-                          await _db
-                              .from('residents')
-                              .update(payload)
-                              .eq('id', existing['id']);
-                        } else {
-                          await _db.from('residents').insert(payload);
-                        }
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _toast(isEdit
-                            ? 'Resident record updated.'
-                            : 'Resident record added.');
-                        _loadResidents();
-                      } catch (e) {
-                        setDialogState(() => saving = false);
-                        _toast('Error saving resident: $e', isError: true);
+                  right: _datePickerBox(
+                    label: 'Date of Transfer',
+                    value: dateOfTransfer,
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        initialDate: dateOfTransfer ?? DateTime.now(),
+                        firstDate: DateTime(1950),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => dateOfTransfer = picked);
                       }
                     },
-              child: Text(saving ? 'Saving...' : 'Save'),
+                  ),
+                ),
+              ],
+            ),
+            _sectionBox(
+              title: 'Personal Information',
+              children: [
+                FormTwoCol(
+                  left: TextField(
+                    controller: firstNameCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'First Name *',
+                    ),
+                  ),
+                  right: TextField(
+                    controller: middleNameCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Middle Name',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: lastNameCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Last Name *',
+                    ),
+                  ),
+                  right: DropdownButtonFormField<String>(
+                    initialValue: extensionName,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Extension'),
+                    items: _extensionNames
+                        .map((e) => DropdownMenuItem(
+                              value: e,
+                              child: Text(
+                                e.isEmpty ? 'None' : e,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => extensionName = v);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: _datePickerBox(
+                    label: 'Birthdate *',
+                    value: birthdate,
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        initialDate: birthdate ?? DateTime(1998, 1, 1),
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => birthdate = picked);
+                      }
+                    },
+                  ),
+                  right: TextField(
+                    controller: birthplaceCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Birthplace *',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: motherResCtrl,
+                  decoration: standardInputDecoration(
+                    labelText: 'Residence Of Mother Upon Birth',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: DropdownButtonFormField<String>(
+                    initialValue: sex,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Sex *'),
+                    items: _sexes
+                        .map((s) => DropdownMenuItem(
+                            value: s,
+                            child: Text(s, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => sex = v);
+                    },
+                  ),
+                  right: DropdownButtonFormField<String>(
+                    initialValue: gender,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Gender'),
+                    items: _genders
+                        .map((g) => DropdownMenuItem(
+                            value: g,
+                            child: Text(g, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => gender = v);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: civilStatus,
+                  isExpanded: true,
+                  decoration: standardDropdownDecoration('Civil Status *'),
+                  items: _civilStatuses
+                      .map((c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(c, overflow: TextOverflow.ellipsis)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => civilStatus = v);
+                  },
+                ),
+                if (gender == 'Others') ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: genderOtherCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Specify Gender *',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            _sectionBox(
+              title: 'Contact Information & Mail Address',
+              children: [
+                FormTwoCol(
+                  left: TextField(
+                    controller: emailCtrl,
+                    decoration: standardInputDecoration(labelText: 'Email'),
+                  ),
+                  right: TextField(
+                    controller: mobileCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Mobile Number *',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: telephoneCtrl,
+                  decoration: standardInputDecoration(
+                    labelText: 'Telephone Number',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: regionCtrl,
+                    decoration: standardInputDecoration(labelText: 'Region *'),
+                  ),
+                  right: TextField(
+                    controller: provinceCtrl,
+                    decoration: standardInputDecoration(labelText: 'Province'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: cityMunCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'City / Municipality *',
+                    ),
+                  ),
+                  right: TextField(
+                    controller: barangayCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Barangay *',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: houseBlockLotCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'House/Block/Lot No.',
+                    ),
+                  ),
+                  right: TextField(
+                    controller: streetCtrl,
+                    decoration: standardInputDecoration(labelText: 'Street'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: subdivisionCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Subdivision',
+                    ),
+                  ),
+                  right: TextField(
+                    controller: zipCodeCtrl,
+                    decoration: standardInputDecoration(labelText: 'Zip Code'),
+                  ),
+                ),
+              ],
+            ),
+            _sectionBox(
+              title: 'Identity Information',
+              children: [
+                FormTwoCol(
+                  left: DropdownButtonFormField<String>(
+                    initialValue: bloodType,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Blood Type'),
+                    items: _bloodTypes
+                        .map((b) => DropdownMenuItem(
+                              value: b,
+                              child: Text(
+                                b.isEmpty ? 'Select...' : b,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => bloodType = v);
+                    },
+                  ),
+                  right: DropdownButtonFormField<String>(
+                    initialValue: citizenship,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Citizenship *'),
+                    items: _citizenships
+                        .map((c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(c, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => citizenship = v);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: heightCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: standardInputDecoration(
+                      labelText: 'Height (m)',
+                    ),
+                  ),
+                  right: TextField(
+                    controller: weightCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: standardInputDecoration(
+                      labelText: 'Weight (kg)',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: complexionCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Complexion',
+                    ),
+                  ),
+                  right: TextField(
+                    controller: lastVotedYearCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: standardInputDecoration(
+                      labelText: 'Last Voted Year',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: DropdownButtonFormField<bool>(
+                    initialValue: isVoter,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Voter *'),
+                    items: const [
+                      DropdownMenuItem(value: true, child: Text('Yes')),
+                      DropdownMenuItem(value: false, child: Text('No')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => isVoter = v);
+                    },
+                  ),
+                  right: DropdownButtonFormField<bool>(
+                    initialValue: isResidentVoter,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Resident Voter *'),
+                    items: const [
+                      DropdownMenuItem(value: true, child: Text('Yes')),
+                      DropdownMenuItem(value: false, child: Text('No')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) {
+                        setDialogState(() => isResidentVoter = v);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: DropdownButtonFormField<String>(
+                    initialValue: ethnicity,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration(
+                      'Ethnicity (Indigenous People)',
+                    ),
+                    items: _ethnicities
+                        .map((e) => DropdownMenuItem(
+                            value: e,
+                            child: Text(e, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => ethnicity = v);
+                    },
+                  ),
+                  right: DropdownButtonFormField<String>(
+                    initialValue: religion,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration('Religion'),
+                    items: _religions
+                        .map((r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(r, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => religion = v);
+                    },
+                  ),
+                ),
+                if (ethnicity == 'Others' || religion == 'Others') ...[
+                  const SizedBox(height: 12),
+                  FormTwoCol(
+                    left: ethnicity == 'Others'
+                        ? TextField(
+                            controller: ethnicityOtherCtrl,
+                            decoration: standardInputDecoration(
+                              labelText: 'Specify Ethnicity / IP Group *',
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                    right: religion == 'Others'
+                        ? TextField(
+                            controller: religionOtherCtrl,
+                            decoration: standardInputDecoration(
+                              labelText: 'Specify Religion *',
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                FormTwoCol(
+                  left: TextField(
+                    controller: occupationCtrl,
+                    decoration: standardInputDecoration(
+                      labelText: 'Occupation',
+                    ),
+                  ),
+                  right: DropdownButtonFormField<String>(
+                    initialValue: education,
+                    isExpanded: true,
+                    decoration: standardDropdownDecoration(
+                      'Highest Educational Attainment',
+                    ),
+                    items: _educationLevels
+                        .map((ed) => DropdownMenuItem(
+                              value: ed,
+                              child: Text(
+                                ed.isEmpty ? 'Select...' : ed,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => education = v);
+                    },
+                  ),
+                ),
+              ],
             ),
           ],
+          onSave: () async {
+            final first = firstNameCtrl.text.trim();
+            final last = lastNameCtrl.text.trim();
+            final bplace = birthplaceCtrl.text.trim();
+            final mobile = mobileCtrl.text.trim();
+
+            if (first.isEmpty ||
+                last.isEmpty ||
+                birthdate == null ||
+                bplace.isEmpty ||
+                mobile.isEmpty) {
+              _toast(
+                'Please fill required fields: First Name, Last Name, Birthdate, Birthplace, and Mobile Number.',
+                isError: true,
+              );
+              return;
+            }
+
+            final resolvedGender =
+                gender == 'Others' ? genderOtherCtrl.text.trim() : gender;
+            final resolvedEthnicity = ethnicity == 'Others'
+                ? ethnicityOtherCtrl.text.trim()
+                : ethnicity;
+            final resolvedReligion =
+                religion == 'Others' ? religionOtherCtrl.text.trim() : religion;
+
+            if ((gender == 'Others' && resolvedGender.isEmpty) ||
+                (ethnicity == 'Others' && resolvedEthnicity.isEmpty) ||
+                (religion == 'Others' && resolvedReligion.isEmpty)) {
+              _toast(
+                'Please specify details for any "Others" selection.',
+                isError: true,
+              );
+              return;
+            }
+
+            setDialogState(() => saving = true);
+
+            final payload = {
+              'resident_type': residentType,
+              'date_of_transfer': dateOfTransfer == null
+                  ? null
+                  : _fmtDateYmd(dateOfTransfer!),
+              'first_name': first,
+              'middle_name': middleNameCtrl.text.trim(),
+              'last_name': last,
+              'extension_name': extensionName,
+              'birthdate': _fmtDateYmd(birthdate!),
+              'birthplace': bplace,
+              'residence_of_mother_upon_birth': motherResCtrl.text.trim(),
+              'sex': sex,
+              'gender': resolvedGender,
+              'civil_status': civilStatus,
+              'email': emailCtrl.text.trim(),
+              'mobile_number': mobile,
+              'telephone_number': telephoneCtrl.text.trim(),
+              'region': regionCtrl.text.trim().isEmpty
+                  ? 'Region IV-A (CALABARZON)'
+                  : regionCtrl.text.trim(),
+              'province': provinceCtrl.text.trim(),
+              'city_municipality': cityMunCtrl.text.trim().isEmpty
+                  ? 'City of Imus'
+                  : cityMunCtrl.text.trim(),
+              'barangay': barangayCtrl.text.trim().isEmpty
+                  ? 'Poblacion II-B'
+                  : barangayCtrl.text.trim(),
+              'house_block_lot': houseBlockLotCtrl.text.trim(),
+              'street': streetCtrl.text.trim(),
+              'subdivision': subdivisionCtrl.text.trim(),
+              'zip_code': zipCodeCtrl.text.trim(),
+              'blood_type': bloodType,
+              'height_m': double.tryParse(heightCtrl.text.trim()),
+              'weight_kg': double.tryParse(weightCtrl.text.trim()),
+              'citizenship': citizenship,
+              'complexion': complexionCtrl.text.trim(),
+              'is_voter': isVoter,
+              'is_resident_voter': isResidentVoter,
+              'last_voted_year': int.tryParse(lastVotedYearCtrl.text.trim()),
+              'ethnicity': resolvedEthnicity,
+              'religion': resolvedReligion,
+              'occupation': occupationCtrl.text.trim(),
+              'educational_attainment': education,
+              'status': 'Approved',
+              'is_archived': false,
+            };
+
+            try {
+              if (isEdit) {
+                await _db
+                    .from('residents')
+                    .update(payload)
+                    .eq('id', existing['id']);
+              } else {
+                await _db.from('residents').insert(payload);
+              }
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _toast(isEdit
+                  ? 'Resident record updated.'
+                  : 'Resident record added.');
+              _loadResidents();
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _toast('Error saving resident: $e', isError: true);
+            }
+          },
         ),
       ),
     );
@@ -1472,22 +1277,23 @@ class _ResidentsViewState extends State<ResidentsView> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFA),
+        color: panel,
         border: Border.all(color: line),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
+            title.toUpperCase(),
             style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 0.4,
               color: navy,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           ...children,
         ],
       ),
@@ -1502,71 +1308,53 @@ class _ResidentsViewState extends State<ResidentsView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Archive ${resident['full_name']}'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: status,
-                  isExpanded: true,
-                  decoration:
-                      const InputDecoration(labelText: 'Archive Reason'),
-                  items: const [
-                    DropdownMenuItem(
-                        value: 'Moved Out',
-                        child: Text('Moved Out / Relocated')),
-                    DropdownMenuItem(value: 'Deceased', child: Text('Deceased')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => status = v);
-                  },
-                ),
-                if (status == 'Deceased') ...[
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: causeCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Cause of Death (Optional)',
-                    ),
-                  ),
-                ],
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'Archive ${resident['full_name']}',
+          maxWidth: 420,
+          saveLabel: 'Confirm Archive',
+          saving: saving,
+          helperText:
+              'Archived residents are hidden from active profiling and moved to the Archive module.',
+          fields: [
+            DropdownButtonFormField<String>(
+              initialValue: status,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Archive Reason'),
+              items: const [
+                DropdownMenuItem(
+                    value: 'Moved Out', child: Text('Moved Out / Relocated')),
+                DropdownMenuItem(value: 'Deceased', child: Text('Deceased')),
               ],
+              onChanged: (v) {
+                if (v != null) setDialogState(() => status = v);
+              },
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style:
-                  FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setDialogState(() => saving = true);
-                      try {
-                        await _db.from('residents').update({
-                          'record_status': status,
-                          'cause_of_death':
-                              status == 'Deceased' ? causeCtrl.text.trim() : '',
-                          'is_archived': true,
-                        }).eq('id', resident['id']);
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _toast('Resident moved to archive.');
-                        _loadResidents();
-                      } catch (e) {
-                        setDialogState(() => saving = false);
-                        _toast('Archive failed: $e', isError: true);
-                      }
-                    },
-              child: Text(saving ? 'Archiving...' : 'Confirm Archive'),
-            ),
+            if (status == 'Deceased')
+              TextField(
+                controller: causeCtrl,
+                decoration: standardInputDecoration(
+                  labelText: 'Cause of Death (Optional)',
+                ),
+              ),
           ],
+          onSave: () async {
+            setDialogState(() => saving = true);
+            try {
+              await _db.from('residents').update({
+                'record_status': status,
+                'cause_of_death':
+                    status == 'Deceased' ? causeCtrl.text.trim() : '',
+                'is_archived': true,
+              }).eq('id', resident['id']);
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _toast('Resident moved to archive.');
+              _loadResidents();
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _toast('Archive failed: $e', isError: true);
+            }
+          },
         ),
       ),
     );

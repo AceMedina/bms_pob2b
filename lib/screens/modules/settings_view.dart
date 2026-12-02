@@ -135,62 +135,72 @@ class _SettingsViewState extends State<SettingsView> {
       title: 'User Settings',
       child: ListView(
         children: [
-          Center(
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: line),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const CircleAvatar(
-                  radius: 34,
-                  backgroundColor: navy,
-                  child: Icon(Icons.person, color: Colors.white, size: 36),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  displayName,
-                  style: const TextStyle(
-                    color: navy,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                Center(
+                  child: Column(
+                    children: [
+                      const CircleAvatar(
+                        radius: 34,
+                        backgroundColor: navy,
+                        child: Icon(Icons.person, color: Colors.white, size: 36),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        displayName,
+                        style: const TextStyle(
+                          color: navy,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.position.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.position.toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(height: 20),
+                FormTwoCol(
+                  left: TextField(
+                    controller: _nameCtrl,
+                    onChanged: (_) => setState(() {}),
+                    decoration: standardInputDecoration(labelText: 'Full Name'),
+                  ),
+                  right: TextFormField(
+                    initialValue: widget.position.toUpperCase(),
+                    readOnly: true,
+                    decoration: standardInputDecoration(
+                      labelText: 'Official Position',
+                    ).copyWith(fillColor: panel),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: PrimaryPillButton(
+                    label: _savingProfile ? 'Saving...' : 'Save Changes',
+                    onPressed: _saveCurrentProfile,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _nameCtrl,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            initialValue: widget.position.toUpperCase(),
-            readOnly: true,
-            decoration: const InputDecoration(
-              labelText: 'Official Position',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Align(
-            alignment: Alignment.centerRight,
-            child: PrimaryPillButton(
-              label: _savingProfile ? 'Saving...' : 'Save Changes',
-              onPressed: _saveCurrentProfile,
-            ),
-          ),
-          const Divider(height: 36),
+          const SizedBox(height: 24),
           Row(
             children: [
               const Expanded(
@@ -443,106 +453,91 @@ class _SettingsViewState extends State<SettingsView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(
-            isEdit ? 'Edit Barangay Official' : 'Add Barangay Official',
-          ),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name (e.g., Hon. Juan Dela Cruz) *',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: pos,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Position *',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: _positions
-                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => pos = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: committeeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Committee / Assignment (optional)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: isActive,
-                  onChanged: (v) => setDialogState(() => isActive = v ?? true),
-                  title: const Text(
-                    'Currently Active in Term',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-              ],
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: isEdit ? 'Edit Barangay Official' : 'Add Barangay Official',
+          maxWidth: 460,
+          saveLabel: 'Save',
+          saving: saving,
+          helperText:
+              'Active Punong Barangay, Secretary, and Health Worker entries automatically populate official certificate signatories.',
+          fields: [
+            TextField(
+              controller: nameCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Full Name (e.g., Hon. Juan Dela Cruz) *',
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+            DropdownButtonFormField<String>(
+              initialValue: pos,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Position *'),
+              items: _positions
+                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => pos = v);
+              },
             ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      if (nameCtrl.text.trim().isEmpty) {
-                        _toast(
-                          'Please enter the official\'s full name.',
-                          isError: true,
-                        );
-                        return;
-                      }
-                      setDialogState(() => saving = true);
-
-                      final payload = {
-                        'full_name': nameCtrl.text.trim(),
-                        'position': pos,
-                        'committee': committeeCtrl.text.trim(),
-                        'is_active': isActive,
-                      };
-
-                      try {
-                        if (isEdit) {
-                          await _db
-                              .from('officials')
-                              .update(payload)
-                              .eq('id', existing['id']);
-                        } else {
-                          await _db.from('officials').insert(payload);
-                        }
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _toast(
-                          isEdit ? 'Official updated.' : 'Official added.',
-                        );
-                        _loadOfficials();
-                      } catch (e) {
-                        setDialogState(() => saving = false);
-                        _toast('Failed to save official: $e', isError: true);
-                      }
-                    },
-              child: Text(saving ? 'Saving...' : 'Save'),
+            TextField(
+              controller: committeeCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Committee / Assignment (optional)',
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: line),
+              ),
+              child: CheckboxListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                value: isActive,
+                onChanged: (v) => setDialogState(() => isActive = v ?? true),
+                title: const Text(
+                  'Currently Active in Term',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ),
             ),
           ],
+          onSave: () async {
+            if (nameCtrl.text.trim().isEmpty) {
+              _toast(
+                'Please enter the official\'s full name.',
+                isError: true,
+              );
+              return;
+            }
+            setDialogState(() => saving = true);
+
+            final payload = {
+              'full_name': nameCtrl.text.trim(),
+              'position': pos,
+              'committee': committeeCtrl.text.trim(),
+              'is_active': isActive,
+            };
+
+            try {
+              if (isEdit) {
+                await _db
+                    .from('officials')
+                    .update(payload)
+                    .eq('id', existing['id']);
+              } else {
+                await _db.from('officials').insert(payload);
+              }
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _toast(
+                isEdit ? 'Official updated.' : 'Official added.',
+              );
+              _loadOfficials();
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _toast('Failed to save official: $e', isError: true);
+            }
+          },
         ),
       ),
     );

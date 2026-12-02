@@ -91,6 +91,9 @@ class _BlotterViewState extends State<BlotterView> {
     );
   }
 
+  String _fmtDateYmd(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   String _fmtDate(String? raw) {
     if (raw == null || raw.isEmpty) return '—';
     final d = DateTime.tryParse(raw);
@@ -139,6 +142,50 @@ class _BlotterViewState extends State<BlotterView> {
       _toast('Could not archive case: $e', isError: true);
     }
   }
+
+  Widget _datePickerBox({
+    required String label,
+    required DateTime? value,
+    required VoidCallback onTap,
+    VoidCallback? onClear,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: InputDecorator(
+        decoration: standardDropdownDecoration(label).copyWith(
+          suffixIcon: value != null && onClear != null
+              ? IconButton(
+                  tooltip: 'Clear date',
+                  icon: const Icon(Icons.close, size: 17),
+                  onPressed: onClear,
+                )
+              : const Icon(Icons.calendar_today_outlined, size: 17),
+        ),
+        child: Text(
+          value == null ? 'YYYY-MM-DD' : _fmtDateYmd(value),
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: value == null ? const Color(0xFF6B7280) : Colors.black87,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionHeading(String text) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          text.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
+            color: navy,
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -319,208 +366,218 @@ class _BlotterViewState extends State<BlotterView> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : filtered.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No blotter cases found.',
-                      style: TextStyle(color: Colors.black54),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _loadAll,
-                    child: ListView.builder(
-                      itemCount: filtered.length,
-                      itemBuilder: (context, i) {
-                        final c = filtered[i];
-                        final bltNum = (c['blotter_number'] ?? '—').toString();
-                        final comp = (c['complainant_name'] ?? '').toString();
-                        final resp = (c['respondent_name'] ?? '').toString();
-                        final cat = (c['case_category'] ?? 'Community Incident')
-                            .toString();
-                        final medDate = _fmtDate(
-                          c['mediation_date']?.toString(),
-                        );
-                        final status = (c['status'] ?? 'For Review').toString();
+                    ? const Center(
+                        child: Text(
+                          'No blotter cases found.',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _loadAll,
+                        child: ListView.builder(
+                          itemCount: filtered.length,
+                          itemBuilder: (context, i) {
+                            final c = filtered[i];
+                            final bltNum =
+                                (c['blotter_number'] ?? '—').toString();
+                            final comp =
+                                (c['complainant_name'] ?? '').toString();
+                            final resp =
+                                (c['respondent_name'] ?? '').toString();
+                            final cat =
+                                (c['case_category'] ?? 'Community Incident')
+                                    .toString();
+                            final medDate = _fmtDate(
+                              c['mediation_date']?.toString(),
+                            );
+                            final status =
+                                (c['status'] ?? 'For Review').toString();
 
-                        return Container(
-                          height: 58,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: i.isEven
-                                ? Colors.white
-                                : const Color(0xFFF9F9F9),
-                            border: const Border(
-                              bottom: BorderSide(color: line),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Text(
-                                    bltNum,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: navy,
-                                    ),
-                                  ),
+                            return Container(
+                              height: 58,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: BoxDecoration(
+                                color: i.isEven
+                                    ? Colors.white
+                                    : const Color(0xFFF9F9F9),
+                                border: const Border(
+                                  bottom: BorderSide(color: line),
                                 ),
                               ),
-                              Expanded(
-                                flex: 4,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        comp,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      child: Text(
+                                        bltNum,
                                         textAlign: TextAlign.center,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: navy,
                                         ),
                                       ),
-                                      Text(
-                                        resp.isEmpty
-                                            ? 'vs. Unspecified'
-                                            : 'vs. $resp',
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.black54,
-                                        ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 4,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
                                       ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  child: Text(
-                                    cat,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12.5),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Text(
-                                    medDate,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: Center(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _statusColor(status)
-                                          .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      status,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: _statusColor(status),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: Center(
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        TextButton(
-                                          onPressed: () => _manageDialog(c),
-                                          style: TextButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            comp,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
                                             ),
-                                            minimumSize: Size.zero,
                                           ),
-                                          child: const Text(
-                                            'Manage',
-                                            style: TextStyle(fontSize: 12),
+                                          Text(
+                                            resp.isEmpty
+                                                ? 'vs. Unspecified'
+                                                : 'vs. $resp',
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.black54,
+                                            ),
                                           ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                      ),
+                                      child: Text(
+                                        cat,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      child: Text(
+                                        medDate,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 3,
                                         ),
-                                        const Text(
-                                          '|',
+                                        decoration: BoxDecoration(
+                                          color: _statusColor(status)
+                                              .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          status,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            color: Colors.black26,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: _statusColor(status),
                                           ),
                                         ),
-                                        TextButton(
-                                          onPressed: () => _archiveCase(c),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor:
-                                                Colors.red.shade700,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                            ),
-                                            minimumSize: Size.zero,
-                                          ),
-                                          child: const Text(
-                                            'Archive',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Center(
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            TextButton(
+                                              onPressed: () => _manageDialog(c),
+                                              style: TextButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                ),
+                                                minimumSize: Size.zero,
+                                              ),
+                                              child: const Text(
+                                                'Manage',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                            ),
+                                            const Text(
+                                              '|',
+                                              style: TextStyle(
+                                                color: Colors.black26,
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed: () => _archiveCase(c),
+                                              style: TextButton.styleFrom(
+                                                foregroundColor:
+                                                    Colors.red.shade700,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                ),
+                                                minimumSize: Size.zero,
+                                              ),
+                                              child: const Text(
+                                                'Archive',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                            );
+                          },
+                        ),
+                      ),
           ),
         ],
       ),
@@ -545,262 +602,196 @@ class _BlotterViewState extends State<BlotterView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('File New Blotter Case'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: category,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Katarungang Pambarangay Classification *',
-                    ),
-                    items: _categories
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => category = v);
-                    },
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'File New Blotter Case',
+          maxWidth: 540,
+          saveLabel: 'File Case',
+          saving: saving,
+          helperText:
+              'All filed cases start with "For Review" status until scheduled for Lupon mediation.',
+          fields: [
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              isExpanded: true,
+              decoration: standardDropdownDecoration(
+                'Katarungang Pambarangay Classification *',
+              ),
+              items: _categories
+                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => category = v);
+              },
+            ),
+            _sectionHeading('Complainant Details'),
+            if (_residents.isNotEmpty)
+              DropdownButtonFormField<dynamic>(
+                initialValue: selectedComplainant,
+                isExpanded: true,
+                decoration: standardDropdownDecoration(
+                  'Auto-fill from Resident Profiling (Optional)',
+                ),
+                items: [
+                  const DropdownMenuItem<dynamic>(
+                    value: null,
+                    child: Text('— Manual Entry —'),
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Complainant Details',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: navy),
-                  ),
-                  if (_residents.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<dynamic>(
-                      initialValue: selectedComplainant,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText:
-                            'Auto-fill from Resident Profiling (Optional)',
+                  ..._residents.map(
+                    (res) => DropdownMenuItem<dynamic>(
+                      value: res,
+                      child: Text(
+                        (res['full_name'] ?? '').toString(),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      items: [
-                        const DropdownMenuItem<dynamic>(
-                          value: null,
-                          child: Text('— Manual Entry —'),
-                        ),
-                        ..._residents.map(
-                          (res) => DropdownMenuItem<dynamic>(
-                            value: res,
-                            child: Text(
-                              (res['full_name'] ?? '').toString(),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        setDialogState(() {
-                          selectedComplainant = val;
-                          if (val != null) {
-                            compNameCtrl.text = (val['full_name'] ?? '')
-                                .toString();
-                            compAddrCtrl.text = (val['address'] ?? '')
-                                .toString();
-                            compContactCtrl.text = (val['mobile_number'] ?? '')
-                                .toString();
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: compNameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Complainant Full Name *',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          controller: compAddrCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Complainant Address',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: compContactCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Mobile / Contact #',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Respondent Details',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: navy),
-                  ),
-                  if (_residents.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<dynamic>(
-                      initialValue: selectedRespondent,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Auto-fill Respondent (Optional)',
-                      ),
-                      items: [
-                        const DropdownMenuItem<dynamic>(
-                          value: null,
-                          child: Text('— Manual Entry —'),
-                        ),
-                        ..._residents.map(
-                          (res) => DropdownMenuItem<dynamic>(
-                            value: res,
-                            child: Text(
-                              (res['full_name'] ?? '').toString(),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        setDialogState(() {
-                          selectedRespondent = val;
-                          if (val != null) {
-                            respNameCtrl.text = (val['full_name'] ?? '')
-                                .toString();
-                            respAddrCtrl.text = (val['address'] ?? '')
-                                .toString();
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: respNameCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Respondent Name *',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: respAddrCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Respondent Address',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Incident Details',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: navy),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.event, size: 16),
-                          label: Text(
-                            'Date: ${incidentDate.year}-${incidentDate.month.toString().padLeft(2, '0')}-${incidentDate.day.toString().padLeft(2, '0')}',
-                          ),
-                          onPressed: () async {
-                            final picked = await showDatePicker(
-                              context: ctx,
-                              initialDate: incidentDate,
-                              firstDate: DateTime(2020),
-                              lastDate: DateTime.now(),
-                            );
-                            if (picked != null) {
-                              setDialogState(() => incidentDate = picked);
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: locationCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Incident Location',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: narrativeCtrl,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Incident Narrative / Complaint Summary *',
                     ),
                   ),
                 ],
+                onChanged: (val) {
+                  setDialogState(() {
+                    selectedComplainant = val;
+                    if (val != null) {
+                      compNameCtrl.text = (val['full_name'] ?? '').toString();
+                      compAddrCtrl.text = (val['address'] ?? '').toString();
+                      compContactCtrl.text =
+                          (val['mobile_number'] ?? '').toString();
+                    }
+                  });
+                },
+              ),
+            TextField(
+              controller: compNameCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Complainant Full Name *',
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+            FormTwoCol(
+              left: TextField(
+                controller: compAddrCtrl,
+                decoration: standardInputDecoration(
+                  labelText: 'Complainant Address',
+                ),
+              ),
+              right: TextField(
+                controller: compContactCtrl,
+                decoration: standardInputDecoration(
+                  labelText: 'Mobile / Contact #',
+                ),
+              ),
             ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      if (compNameCtrl.text.trim().isEmpty ||
-                          narrativeCtrl.text.trim().isEmpty) {
-                        _toast(
-                          'Please enter the complainant name and narrative.',
-                          isError: true,
-                        );
-                        return;
-                      }
-                      setDialogState(() => saving = true);
-
-                      final isoIncident =
-                          '${incidentDate.year}-${incidentDate.month.toString().padLeft(2, '0')}-${incidentDate.day.toString().padLeft(2, '0')}';
-
-                      try {
-                        await _db.from('blotter_cases').insert({
-                          'complainant_name': compNameCtrl.text.trim(),
-                          'complainant_address': compAddrCtrl.text.trim(),
-                          'complainant_contact': compContactCtrl.text.trim(),
-                          'respondent_name': respNameCtrl.text.trim(),
-                          'respondent_address': respAddrCtrl.text.trim(),
-                          'case_category': category,
-                          'incident_date': isoIncident,
-                          'incident_location': locationCtrl.text.trim(),
-                          'narrative': narrativeCtrl.text.trim(),
-                          'status': 'For Review',
-                        });
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _toast('Blotter case filed.');
-                        _loadAll();
-                      } catch (e) {
-                        setDialogState(() => saving = false);
-                        _toast('Failed to file blotter: $e', isError: true);
-                      }
-                    },
-              child: Text(saving ? 'Filing...' : 'File Case'),
+            _sectionHeading('Respondent Details'),
+            if (_residents.isNotEmpty)
+              DropdownButtonFormField<dynamic>(
+                initialValue: selectedRespondent,
+                isExpanded: true,
+                decoration: standardDropdownDecoration(
+                  'Auto-fill Respondent (Optional)',
+                ),
+                items: [
+                  const DropdownMenuItem<dynamic>(
+                    value: null,
+                    child: Text('— Manual Entry —'),
+                  ),
+                  ..._residents.map(
+                    (res) => DropdownMenuItem<dynamic>(
+                      value: res,
+                      child: Text(
+                        (res['full_name'] ?? '').toString(),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  setDialogState(() {
+                    selectedRespondent = val;
+                    if (val != null) {
+                      respNameCtrl.text = (val['full_name'] ?? '').toString();
+                      respAddrCtrl.text = (val['address'] ?? '').toString();
+                    }
+                  });
+                },
+              ),
+            FormTwoCol(
+              left: TextField(
+                controller: respNameCtrl,
+                decoration: standardInputDecoration(
+                  labelText: 'Respondent Name *',
+                ),
+              ),
+              right: TextField(
+                controller: respAddrCtrl,
+                decoration: standardInputDecoration(
+                  labelText: 'Respondent Address',
+                ),
+              ),
+            ),
+            _sectionHeading('Incident Details'),
+            FormTwoCol(
+              left: _datePickerBox(
+                label: 'Incident Date',
+                value: incidentDate,
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: incidentDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime.now(),
+                  );
+                  if (picked != null) {
+                    setDialogState(() => incidentDate = picked);
+                  }
+                },
+              ),
+              right: TextField(
+                controller: locationCtrl,
+                decoration: standardInputDecoration(
+                  labelText: 'Incident Location',
+                ),
+              ),
+            ),
+            TextField(
+              controller: narrativeCtrl,
+              maxLines: 3,
+              decoration: standardInputDecoration(
+                labelText: 'Incident Narrative / Complaint Summary *',
+              ),
             ),
           ],
+          onSave: () async {
+            if (compNameCtrl.text.trim().isEmpty ||
+                narrativeCtrl.text.trim().isEmpty) {
+              _toast(
+                'Please enter the complainant name and narrative.',
+                isError: true,
+              );
+              return;
+            }
+            setDialogState(() => saving = true);
+
+            final isoIncident = _fmtDateYmd(incidentDate);
+
+            try {
+              await _db.from('blotter_cases').insert({
+                'complainant_name': compNameCtrl.text.trim(),
+                'complainant_address': compAddrCtrl.text.trim(),
+                'complainant_contact': compContactCtrl.text.trim(),
+                'respondent_name': respNameCtrl.text.trim(),
+                'respondent_address': respAddrCtrl.text.trim(),
+                'case_category': category,
+                'incident_date': isoIncident,
+                'incident_location': locationCtrl.text.trim(),
+                'narrative': narrativeCtrl.text.trim(),
+                'status': 'For Review',
+              });
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _toast('Blotter case filed.');
+              _loadAll();
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _toast('Failed to file blotter: $e', isError: true);
+            }
+          },
         ),
       ),
     );
@@ -824,30 +815,42 @@ class _BlotterViewState extends State<BlotterView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Manage Blotter · ${item['blotter_number'] ?? ''}'),
-          content: SizedBox(
-            width: 500,
-            child: SingleChildScrollView(
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'Manage Blotter · ${item['blotter_number'] ?? ''}',
+          maxWidth: 520,
+          saveLabel: 'Save Changes',
+          saving: saving,
+          fields: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: line),
+              ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Complainant: ${item['complainant_name'] ?? ''} (${item['complainant_contact'] ?? 'No contact'})',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: navy),
                   ),
-                  Text('Respondent: ${item['respondent_name'] ?? '—'}'),
-                  Text('Category: ${item['case_category'] ?? ''}'),
+                  const SizedBox(height: 4),
+                  Text('Respondent: ${item['respondent_name'] ?? '—'}',
+                      style: const TextStyle(fontSize: 13)),
+                  Text('Category: ${item['case_category'] ?? ''}',
+                      style: const TextStyle(fontSize: 13)),
                   Text(
                     'Incident: ${_fmtDate(item['incident_date']?.toString())} at ${item['incident_location'] ?? '—'}',
+                    style: const TextStyle(fontSize: 13),
                   ),
                   const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4F6F9),
+                      color: panel,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -856,113 +859,82 @@ class _BlotterViewState extends State<BlotterView> {
                       style: const TextStyle(fontSize: 12.5, height: 1.4),
                     ),
                   ),
-                  const Divider(height: 20),
-                  DropdownButtonFormField<String>(
-                    initialValue: status,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Case Status'),
-                    items: _statuses
-                        .where((s) => s != 'All')
-                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => status = v);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.event_available, size: 16),
-                          label: Text(
-                            mediationDate == null
-                                ? 'Schedule Lupon Mediation'
-                                : 'Mediation: ${mediationDate!.year}-${mediationDate!.month.toString().padLeft(2, '0')}-${mediationDate!.day.toString().padLeft(2, '0')}',
-                          ),
-                          onPressed: () async {
-                            final picked = await showDatePicker(
-                              context: ctx,
-                              initialDate: mediationDate ?? DateTime.now(),
-                              firstDate: DateTime(2024),
-                              lastDate: DateTime(2030),
-                            );
-                            if (picked != null) {
-                              setDialogState(() {
-                                mediationDate = picked;
-                                if (status == 'For Review') {
-                                  status = 'Scheduled Mediation';
-                                }
-                              });
-                            }
-                          },
-                        ),
-                      ),
-                      if (mediationDate != null)
-                        IconButton(
-                          tooltip: 'Clear mediation date',
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () =>
-                              setDialogState(() => mediationDate = null),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: luponCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Assigned Lupon / Barangay Official',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: resolutionCtrl,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText:
-                          'Mediation Minutes / Amicable Settlement Notes',
-                    ),
-                  ),
                 ],
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setDialogState(() => saving = true);
-                      final isoMed = mediationDate == null
-                          ? null
-                          : '${mediationDate!.year}-${mediationDate!.month.toString().padLeft(2, '0')}-${mediationDate!.day.toString().padLeft(2, '0')}';
-
-                      try {
-                        await _db
-                            .from('blotter_cases')
-                            .update({
-                              'status': status,
-                              'mediation_date': isoMed,
-                              'lupon_assigned': luponCtrl.text.trim(),
-                              'resolution_notes': resolutionCtrl.text.trim(),
-                            })
-                            .eq('id', item['id']);
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _toast('Blotter case updated.');
-                        _loadAll();
-                      } catch (e) {
-                        setDialogState(() => saving = false);
-                        _toast('Update failed: $e', isError: true);
+            FormTwoCol(
+              left: DropdownButtonFormField<String>(
+                initialValue: status,
+                isExpanded: true,
+                decoration: standardDropdownDecoration('Case Status'),
+                items: _statuses
+                    .where((s) => s != 'All')
+                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => status = v);
+                },
+              ),
+              right: _datePickerBox(
+                label: 'Lupon Mediation Date',
+                value: mediationDate,
+                onClear: () => setDialogState(() => mediationDate = null),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: mediationDate ?? DateTime.now(),
+                    firstDate: DateTime(2024),
+                    lastDate: DateTime(2030),
+                  );
+                  if (picked != null) {
+                    setDialogState(() {
+                      mediationDate = picked;
+                      if (status == 'For Review') {
+                        status = 'Scheduled Mediation';
                       }
-                    },
-              child: Text(saving ? 'Saving...' : 'Save Changes'),
+                    });
+                  }
+                },
+              ),
+            ),
+            TextField(
+              controller: luponCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Assigned Lupon / Barangay Official',
+              ),
+            ),
+            TextField(
+              controller: resolutionCtrl,
+              maxLines: 3,
+              decoration: standardInputDecoration(
+                labelText: 'Mediation Minutes / Amicable Settlement Notes',
+              ),
             ),
           ],
+          onSave: () async {
+            setDialogState(() => saving = true);
+            final isoMed =
+                mediationDate == null ? null : _fmtDateYmd(mediationDate!);
+
+            try {
+              await _db
+                  .from('blotter_cases')
+                  .update({
+                    'status': status,
+                    'mediation_date': isoMed,
+                    'lupon_assigned': luponCtrl.text.trim(),
+                    'resolution_notes': resolutionCtrl.text.trim(),
+                  })
+                  .eq('id', item['id']);
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _toast('Blotter case updated.');
+              _loadAll();
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _toast('Update failed: $e', isError: true);
+            }
+          },
         ),
       ),
     );

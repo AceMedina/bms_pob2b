@@ -696,67 +696,52 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
         fields.addAll([
           TextField(
             controller: businessNameCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Business Name (per DTI Registration) *',
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextField(
             controller: businessNatureCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Nature of Business (e.g., Sari-Sari Store, Eatery) *',
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: ctcNoCtrl,
-                  decoration: const InputDecoration(labelText: 'CTC No.'),
-                ),
+          const SizedBox(height: 12),
+          FormTwoCol(
+            left: TextField(
+              controller: ctcNoCtrl,
+              decoration: standardInputDecoration(labelText: 'CTC No.'),
+            ),
+            right: TextField(
+              controller: ctcIssuedOnCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'CTC Date Issued (e.g., Jan. 15, 2026)',
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: ctcIssuedOnCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'CTC Date Issued (e.g., Jan. 15, 2026)',
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ]);
         break;
 
       case CertificateTemplateKind.attestation:
         fields.addAll([
-          Row(
-            children: [
-              SizedBox(
-                width: 100,
-                child: TextField(
-                  controller: ageCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Age *'),
-                ),
+          FormTwoCol(
+            left: TextField(
+              controller: ageCtrl,
+              keyboardType: TextInputType.number,
+              decoration: standardInputDecoration(labelText: 'Age *'),
+            ),
+            right: TextField(
+              controller: occupationCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Occupation (e.g., Driver, Vendor) *',
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: occupationCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Occupation (e.g., Driver, Vendor) *',
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextField(
             controller: incomeCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Monthly Income in PHP (e.g., 6,000.00) *',
             ),
           ),
@@ -767,7 +752,7 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
         fields.add(
           TextField(
             controller: residencySinceCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Residing in Poblacion II-B Since (Year, e.g., 2021) *',
             ),
           ),
@@ -779,7 +764,7 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
           TextField(
             controller: yearsResidingCtrl,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Years Residing in Poblacion II-B (e.g., 5) *',
             ),
           ),
@@ -788,32 +773,24 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
 
       case CertificateTemplateKind.comelec:
         fields.addAll([
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: dobCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Date of Birth (e.g., AUGUST 7, 1965) *',
-                  ),
-                ),
+          FormTwoCol(
+            left: TextField(
+              controller: dobCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Date of Birth (e.g., AUGUST 7, 1965) *',
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 130,
-                child: TextField(
-                  controller: genderCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Gender *',
-                  ),
-                ),
+            ),
+            right: TextField(
+              controller: genderCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Gender *',
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextField(
             controller: pobCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Place of Birth (e.g., IMUS, CAVITE) *',
             ),
           ),
@@ -822,75 +799,51 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
 
       case CertificateTemplateKind.centenarianHealth:
         fields.addAll([
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: dobCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Grantee Date of Birth (e.g., March 13, 1946) *',
-                  ),
-                ),
+          FormTwoCol(
+            left: TextField(
+              controller: dobCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Grantee Date of Birth (e.g., March 13, 1946) *',
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 100,
-                child: TextField(
-                  controller: ageCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Age *'),
-                ),
-              ),
-            ],
+            ),
+            right: TextField(
+              controller: ageCtrl,
+              keyboardType: TextInputType.number,
+              decoration: standardInputDecoration(labelText: 'Age *'),
+            ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: repNameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Representative / Claimant Name *',
-                  ),
-                ),
+          const SizedBox(height: 12),
+          FormTwoCol(
+            left: TextField(
+              controller: repNameCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Representative / Claimant Name *',
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 150,
-                child: TextField(
-                  controller: relationshipCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Relationship (e.g., Sister) *',
-                  ),
-                ),
+            ),
+            right: TextField(
+              controller: relationshipCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Relationship (e.g., Sister) *',
               ),
-            ],
+            ),
           ),
         ]);
         break;
 
       case CertificateTemplateKind.guardianship:
         fields.add(
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: minorNameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Minor / Ward Full Name *',
-                  ),
-                ),
+          FormTwoCol(
+            left: TextField(
+              controller: minorNameCtrl,
+              decoration: standardInputDecoration(
+                labelText: 'Minor / Ward Full Name *',
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 110,
-                child: TextField(
-                  controller: minorAgeCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Minor Age *'),
-                ),
-              ),
-            ],
+            ),
+            right: TextField(
+              controller: minorAgeCtrl,
+              keyboardType: TextInputType.number,
+              decoration: standardInputDecoration(labelText: 'Minor Age *'),
+            ),
           ),
         );
         break;
@@ -899,14 +852,14 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
         fields.addAll([
           TextField(
             controller: partnerNameCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Partner / Spouse Full Name *',
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextField(
             controller: cohabSinceCtrl,
-            decoration: const InputDecoration(
+            decoration: standardInputDecoration(
               labelText: 'Living Together Since (Year, e.g., 2020) *',
             ),
           ),
@@ -920,13 +873,12 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     if (fields.isEmpty) return const [];
 
     return [
-      const SizedBox(height: 12),
       Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF4F7FB),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: navy.withValues(alpha: 0.2)),
+          color: panel,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -936,16 +888,17 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                 Icon(Icons.article_outlined, size: 16, color: navy),
                 SizedBox(width: 6),
                 Text(
-                  'Additional Certificate Details',
+                  'ADDITIONAL CERTIFICATE DETAILS',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
                     color: navy,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             ...fields,
           ],
         ),
@@ -1019,253 +972,224 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
                   activeKind != CertificateTemplateKind.attestation &&
                   activeKind != CertificateTemplateKind.centenarianHealth;
 
-          return AlertDialog(
-            title: const Text('New Document Request'),
-            content: SizedBox(
-              width: 500,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment<bool>(
-                          value: true,
-                          icon: Icon(Icons.person_search, size: 16),
-                          label: Text('Registered Resident'),
+          return StandardFormDialog(
+            title: 'New Document Request',
+            maxWidth: 540,
+            saveLabel: 'Submit Request',
+            saving: saving,
+            helperText:
+                'Requests are assigned a 2-day standard release target upon submission.',
+            fields: [
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment<bool>(
+                    value: true,
+                    icon: Icon(Icons.person_search, size: 16),
+                    label: Text('Registered Resident'),
+                  ),
+                  ButtonSegment<bool>(
+                    value: false,
+                    icon: Icon(Icons.edit_note, size: 16),
+                    label: Text('Unlisted / Manual'),
+                  ),
+                ],
+                selected: {isRegisteredResident},
+                onSelectionChanged: (selection) {
+                  setDialogState(() {
+                    isRegisteredResident = selection.first;
+                    if (!isRegisteredResident) {
+                      selectedResident = null;
+                      nameCtrl.clear();
+                      addressCtrl.clear();
+                      dobCtrl.clear();
+                      ageCtrl.clear();
+                    }
+                  });
+                },
+              ),
+              if (isRegisteredResident) ...[
+                DropdownButtonFormField<dynamic>(
+                  initialValue: selectedResident,
+                  isExpanded: true,
+                  decoration:
+                      standardDropdownDecoration('Select Resident *'),
+                  items: _residents
+                      .map(
+                        (res) => DropdownMenuItem<dynamic>(
+                          value: res,
+                          child: Text(
+                            '${res['full_name']} (${res['is_voter'] == true ? 'Voter' : 'Non-Voter'})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        ButtonSegment<bool>(
-                          value: false,
-                          icon: Icon(Icons.edit_note, size: 16),
-                          label: Text('Unlisted / Manual'),
-                        ),
-                      ],
-                      selected: {isRegisteredResident},
-                      onSelectionChanged: (selection) {
-                        setDialogState(() {
-                          isRegisteredResident = selection.first;
-                          if (!isRegisteredResident) {
-                            selectedResident = null;
-                            nameCtrl.clear();
-                            addressCtrl.clear();
-                            dobCtrl.clear();
-                            ageCtrl.clear();
-                          }
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    if (isRegisteredResident) ...[
-                      DropdownButtonFormField<dynamic>(
-                        initialValue: selectedResident,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Select Resident *',
-                        ),
-                        items: _residents
-                            .map(
-                              (res) => DropdownMenuItem<dynamic>(
-                                value: res,
-                                child: Text(
-                                  '${res['full_name']} (${res['is_voter'] == true ? 'Voter' : 'Non-Voter'})',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (val) {
-                          setDialogState(() {
-                            selectedResident = val;
-                            applyResidentProfile(val);
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: addressCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Address (Auto-filled from Profile) *',
-                        ),
-                      ),
-                    ] else ...[
-                      TextField(
-                        controller: nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name *',
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: addressCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Complete Address *',
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: certList.contains(selectedCert)
-                          ? selectedCert
-                          : certList.first,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Certificate Type *',
-                      ),
-                      items: certList
-                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setDialogState(() => selectedCert = v);
-                      },
-                    ),
-                    if (showPurpose) ...[
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: purposeCtrl,
-                        decoration: InputDecoration(
-                          labelText: activeKind ==
-                                  CertificateTemplateKind.comelec
-                              ? 'Purpose (e.g., COMELEC REGISTRATION)'
-                              : 'Purpose (e.g., Employment, Scholarship, ID)',
-                        ),
-                      ),
-                    ],
-                    ..._buildDynamicFields(
-                      kind: activeKind,
-                      businessNameCtrl: businessNameCtrl,
-                      businessNatureCtrl: businessNatureCtrl,
-                      ctcNoCtrl: ctcNoCtrl,
-                      ctcIssuedOnCtrl: ctcIssuedOnCtrl,
-                      ageCtrl: ageCtrl,
-                      occupationCtrl: occupationCtrl,
-                      incomeCtrl: incomeCtrl,
-                      residencySinceCtrl: residencySinceCtrl,
-                      yearsResidingCtrl: yearsResidingCtrl,
-                      dobCtrl: dobCtrl,
-                      pobCtrl: pobCtrl,
-                      genderCtrl: genderCtrl,
-                      relationshipCtrl: relationshipCtrl,
-                      repNameCtrl: repNameCtrl,
-                      minorNameCtrl: minorNameCtrl,
-                      minorAgeCtrl: minorAgeCtrl,
-                      partnerNameCtrl: partnerNameCtrl,
-                      cohabSinceCtrl: cohabSinceCtrl,
-                    ),
-                  ],
+                      )
+                      .toList(),
+                  onChanged: (val) {
+                    setDialogState(() {
+                      selectedResident = val;
+                      applyResidentProfile(val);
+                    });
+                  },
                 ),
+                TextField(
+                  controller: addressCtrl,
+                  decoration: standardInputDecoration(
+                    labelText: 'Address (Auto-filled from Profile) *',
+                  ),
+                ),
+              ] else ...[
+                TextField(
+                  controller: nameCtrl,
+                  decoration: standardInputDecoration(
+                    labelText: 'Full Name *',
+                  ),
+                ),
+                TextField(
+                  controller: addressCtrl,
+                  decoration: standardInputDecoration(
+                    labelText: 'Complete Address *',
+                  ),
+                ),
+              ],
+              DropdownButtonFormField<String>(
+                initialValue: certList.contains(selectedCert)
+                    ? selectedCert
+                    : certList.first,
+                isExpanded: true,
+                decoration: standardDropdownDecoration('Certificate Type *'),
+                items: certList
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedCert = v);
+                },
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: saving ? null : () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: saving
-                    ? null
-                    : () async {
-                        if (isRegisteredResident && selectedResident == null) {
-                          _toast('Please select a resident from the list.',
-                              isError: true);
-                          return;
-                        }
-                        if (nameCtrl.text.trim().isEmpty ||
-                            addressCtrl.text.trim().isEmpty) {
-                          _toast('Please enter the full name and address.',
-                              isError: true);
-                          return;
-                        }
-                        setDialogState(() => saving = true);
-
-                        dynamic linkedResident = selectedResident;
-                        if (!isRegisteredResident) {
-                          final typed = nameCtrl.text.trim().toLowerCase();
-                          for (final res in _residents) {
-                            if ((res['full_name'] ?? '')
-                                    .toString()
-                                    .trim()
-                                    .toLowerCase() ==
-                                typed) {
-                              linkedResident = res;
-                              break;
-                            }
-                          }
-                        }
-
-                        final details = <String, dynamic>{
-                          if (businessNameCtrl.text.trim().isNotEmpty)
-                            'business_name': businessNameCtrl.text.trim(),
-                          if (businessNatureCtrl.text.trim().isNotEmpty)
-                            'business_nature': businessNatureCtrl.text.trim(),
-                          if (ctcNoCtrl.text.trim().isNotEmpty)
-                            'ctc_number': ctcNoCtrl.text.trim(),
-                          if (ctcIssuedOnCtrl.text.trim().isNotEmpty)
-                            'ctc_issued_on': ctcIssuedOnCtrl.text.trim(),
-                          if (ageCtrl.text.trim().isNotEmpty)
-                            'age': ageCtrl.text.trim(),
-                          if (occupationCtrl.text.trim().isNotEmpty)
-                            'occupation': occupationCtrl.text.trim(),
-                          if (incomeCtrl.text.trim().isNotEmpty)
-                            'monthly_income': incomeCtrl.text.trim(),
-                          if (residencySinceCtrl.text.trim().isNotEmpty)
-                            'residency_since': residencySinceCtrl.text.trim(),
-                          if (yearsResidingCtrl.text.trim().isNotEmpty)
-                            'years_residing': yearsResidingCtrl.text.trim(),
-                          if (dobCtrl.text.trim().isNotEmpty)
-                            'birthdate': dobCtrl.text.trim(),
-                          if (pobCtrl.text.trim().isNotEmpty)
-                            'place_of_birth': pobCtrl.text.trim(),
-                          if (genderCtrl.text.trim().isNotEmpty)
-                            'gender': genderCtrl.text.trim(),
-                          if (relationshipCtrl.text.trim().isNotEmpty)
-                            'relationship': relationshipCtrl.text.trim(),
-                          if (repNameCtrl.text.trim().isNotEmpty)
-                            'representative_name': repNameCtrl.text.trim(),
-                          if (minorNameCtrl.text.trim().isNotEmpty)
-                            'minor_name': minorNameCtrl.text.trim(),
-                          if (minorAgeCtrl.text.trim().isNotEmpty)
-                            'minor_age': minorAgeCtrl.text.trim(),
-                          if (partnerNameCtrl.text.trim().isNotEmpty)
-                            'partner_name': partnerNameCtrl.text.trim(),
-                          if (cohabSinceCtrl.text.trim().isNotEmpty)
-                            'cohabitation_since': cohabSinceCtrl.text.trim(),
-                        };
-
-                        final due = DateTime.now().add(const Duration(days: 2));
-                        final isoDue =
-                            '${due.year}-${due.month.toString().padLeft(2, '0')}-${due.day.toString().padLeft(2, '0')}';
-
-                        try {
-                          await _db.from('document_requests').insert({
-                            'resident_id': linkedResident?['id'],
-                            'requester_name': linkedResident != null
-                                ? (linkedResident['full_name'] ??
-                                        nameCtrl.text.trim())
-                                    .toString()
-                                : nameCtrl.text.trim(),
-                            'requester_address': addressCtrl.text.trim(),
-                            'certificate_type': selectedCert,
-                            'purpose': purposeCtrl.text.trim(),
-                            'certificate_details': details,
-                            'is_verified_resident': linkedResident != null,
-                            'target_release_date': isoDue,
-                            'status': linkedResident != null
-                                ? 'Verified'
-                                : 'Pending',
-                          });
-                          if (!ctx.mounted) return;
-                          Navigator.pop(ctx);
-                          _toast('Document request recorded.');
-                          _loadAll();
-                        } catch (e) {
-                          setDialogState(() => saving = false);
-                          _toast('Failed to create request: $e', isError: true);
-                        }
-                      },
-                child: Text(saving ? 'Saving...' : 'Submit Request'),
+              if (showPurpose)
+                TextField(
+                  controller: purposeCtrl,
+                  decoration: standardInputDecoration(
+                    labelText: activeKind == CertificateTemplateKind.comelec
+                        ? 'Purpose (e.g., COMELEC REGISTRATION)'
+                        : 'Purpose (e.g., Employment, Scholarship, ID)',
+                  ),
+                ),
+              ..._buildDynamicFields(
+                kind: activeKind,
+                businessNameCtrl: businessNameCtrl,
+                businessNatureCtrl: businessNatureCtrl,
+                ctcNoCtrl: ctcNoCtrl,
+                ctcIssuedOnCtrl: ctcIssuedOnCtrl,
+                ageCtrl: ageCtrl,
+                occupationCtrl: occupationCtrl,
+                incomeCtrl: incomeCtrl,
+                residencySinceCtrl: residencySinceCtrl,
+                yearsResidingCtrl: yearsResidingCtrl,
+                dobCtrl: dobCtrl,
+                pobCtrl: pobCtrl,
+                genderCtrl: genderCtrl,
+                relationshipCtrl: relationshipCtrl,
+                repNameCtrl: repNameCtrl,
+                minorNameCtrl: minorNameCtrl,
+                minorAgeCtrl: minorAgeCtrl,
+                partnerNameCtrl: partnerNameCtrl,
+                cohabSinceCtrl: cohabSinceCtrl,
               ),
             ],
+            onSave: () async {
+              if (isRegisteredResident && selectedResident == null) {
+                _toast('Please select a resident from the list.',
+                    isError: true);
+                return;
+              }
+              if (nameCtrl.text.trim().isEmpty ||
+                  addressCtrl.text.trim().isEmpty) {
+                _toast('Please enter the full name and address.',
+                    isError: true);
+                return;
+              }
+              setDialogState(() => saving = true);
+
+              dynamic linkedResident = selectedResident;
+              if (!isRegisteredResident) {
+                final typed = nameCtrl.text.trim().toLowerCase();
+                for (final res in _residents) {
+                  if ((res['full_name'] ?? '')
+                          .toString()
+                          .trim()
+                          .toLowerCase() ==
+                      typed) {
+                    linkedResident = res;
+                    break;
+                  }
+                }
+              }
+
+              final details = <String, dynamic>{
+                if (businessNameCtrl.text.trim().isNotEmpty)
+                  'business_name': businessNameCtrl.text.trim(),
+                if (businessNatureCtrl.text.trim().isNotEmpty)
+                  'business_nature': businessNatureCtrl.text.trim(),
+                if (ctcNoCtrl.text.trim().isNotEmpty)
+                  'ctc_number': ctcNoCtrl.text.trim(),
+                if (ctcIssuedOnCtrl.text.trim().isNotEmpty)
+                  'ctc_issued_on': ctcIssuedOnCtrl.text.trim(),
+                if (ageCtrl.text.trim().isNotEmpty) 'age': ageCtrl.text.trim(),
+                if (occupationCtrl.text.trim().isNotEmpty)
+                  'occupation': occupationCtrl.text.trim(),
+                if (incomeCtrl.text.trim().isNotEmpty)
+                  'monthly_income': incomeCtrl.text.trim(),
+                if (residencySinceCtrl.text.trim().isNotEmpty)
+                  'residency_since': residencySinceCtrl.text.trim(),
+                if (yearsResidingCtrl.text.trim().isNotEmpty)
+                  'years_residing': yearsResidingCtrl.text.trim(),
+                if (dobCtrl.text.trim().isNotEmpty)
+                  'birthdate': dobCtrl.text.trim(),
+                if (pobCtrl.text.trim().isNotEmpty)
+                  'place_of_birth': pobCtrl.text.trim(),
+                if (genderCtrl.text.trim().isNotEmpty)
+                  'gender': genderCtrl.text.trim(),
+                if (relationshipCtrl.text.trim().isNotEmpty)
+                  'relationship': relationshipCtrl.text.trim(),
+                if (repNameCtrl.text.trim().isNotEmpty)
+                  'representative_name': repNameCtrl.text.trim(),
+                if (minorNameCtrl.text.trim().isNotEmpty)
+                  'minor_name': minorNameCtrl.text.trim(),
+                if (minorAgeCtrl.text.trim().isNotEmpty)
+                  'minor_age': minorAgeCtrl.text.trim(),
+                if (partnerNameCtrl.text.trim().isNotEmpty)
+                  'partner_name': partnerNameCtrl.text.trim(),
+                if (cohabSinceCtrl.text.trim().isNotEmpty)
+                  'cohabitation_since': cohabSinceCtrl.text.trim(),
+              };
+
+              final due = DateTime.now().add(const Duration(days: 2));
+              final isoDue =
+                  '${due.year}-${due.month.toString().padLeft(2, '0')}-${due.day.toString().padLeft(2, '0')}';
+
+              try {
+                await _db.from('document_requests').insert({
+                  'resident_id': linkedResident?['id'],
+                  'requester_name': linkedResident != null
+                      ? (linkedResident['full_name'] ?? nameCtrl.text.trim())
+                          .toString()
+                      : nameCtrl.text.trim(),
+                  'requester_address': addressCtrl.text.trim(),
+                  'certificate_type': selectedCert,
+                  'purpose': purposeCtrl.text.trim(),
+                  'certificate_details': details,
+                  'is_verified_resident': linkedResident != null,
+                  'target_release_date': isoDue,
+                  'status': linkedResident != null ? 'Verified' : 'Pending',
+                });
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                _toast('Document request recorded.');
+                _loadAll();
+              } catch (e) {
+                setDialogState(() => saving = false);
+                _toast('Failed to create request: $e', isError: true);
+              }
+            },
           );
         },
       ),
@@ -1287,133 +1211,145 @@ class _DocumentRequestsViewState extends State<DocumentRequestsView> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Process Request · ${req['control_number'] ?? ''}'),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'Process Request · ${req['control_number'] ?? ''}',
+          maxWidth: 500,
+          saveLabel: 'Save Changes',
+          saving: saving,
+          fields: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: line),
+              ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Requester: ${req['requester_name'] ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: navy),
                   ),
-                  Text('Address: ${req['requester_address'] ?? '—'}'),
-                  Text('Certificate: ${req['certificate_type'] ?? ''}'),
+                  const SizedBox(height: 4),
+                  Text('Address: ${req['requester_address'] ?? '—'}',
+                      style: const TextStyle(fontSize: 13)),
+                  Text('Certificate: ${req['certificate_type'] ?? ''}',
+                      style: const TextStyle(fontSize: 13)),
                   if ((req['purpose'] ?? '').toString().trim().isNotEmpty)
-                    Text('Purpose: ${req['purpose']}'),
+                    Text('Purpose: ${req['purpose']}',
+                        style: const TextStyle(fontSize: 13)),
                   Text(
                     '2-Day Target Release: ${_fmtDate(req['target_release_date']?.toString())}',
-                  ),
-                  const Divider(height: 20),
-                  if (autoMatch != null &&
-                      (!verifiedResident || linkedResidentId == null))
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: green.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.verified_user,
-                              color: green, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Matched to ${autoMatch['full_name']} in Resident Profiling (${autoMatch['is_voter'] == true ? 'Voter' : 'Non-Voter'}).',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              setDialogState(() {
-                                linkedResidentId = autoMatch['id'];
-                                verifiedResident = true;
-                                if (status == 'Pending') status = 'Verified';
-                              });
-                            },
-                            child: const Text('Link & Verify'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: verifiedResident,
-                    onChanged: (v) =>
-                        setDialogState(() => verifiedResident = v ?? false),
-                    title: const Text('Verified Poblacion II-B Resident',
-                        style: TextStyle(fontSize: 13)),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: status,
-                    isExpanded: true,
-                    decoration:
-                        const InputDecoration(labelText: 'Request Status'),
-                    items: _statuses
-                        .where((s) => s != 'All')
-                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => status = v);
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: remarksCtrl,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Official Remarks / Pick-up Notes',
-                    ),
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ],
               ),
             ),
-          ),
-          actions: [
-            TextButton.icon(
-              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-              label: const Text('Preview / Print'),
-              onPressed: saving ? null : () => _openPrintPreview(req),
+            if (autoMatch != null &&
+                (!verifiedResident || linkedResidentId == null))
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: green.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: green.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_user, color: green, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Matched to ${autoMatch['full_name']} in Resident Profiling (${autoMatch['is_voter'] == true ? 'Voter' : 'Non-Voter'}).',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          linkedResidentId = autoMatch['id'];
+                          verifiedResident = true;
+                          if (status == 'Pending') status = 'Verified';
+                        });
+                      },
+                      child: const Text('Link & Verify'),
+                    ),
+                  ],
+                ),
+              ),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: line),
+              ),
+              child: CheckboxListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                value: verifiedResident,
+                onChanged: (v) =>
+                    setDialogState(() => verifiedResident = v ?? false),
+                title: const Text('Verified Poblacion II-B Resident',
+                    style: TextStyle(fontSize: 13)),
+              ),
             ),
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+            DropdownButtonFormField<String>(
+              initialValue: status,
+              isExpanded: true,
+              decoration: standardDropdownDecoration('Request Status'),
+              items: _statuses
+                  .where((s) => s != 'All')
+                  .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => status = v);
+              },
             ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setDialogState(() => saving = true);
-                      final updates = <String, dynamic>{
-                        'resident_id': linkedResidentId,
-                        'status': status,
-                        'is_verified_resident': verifiedResident,
-                        'remarks': remarksCtrl.text.trim(),
-                      };
-
-                      try {
-                        await _db
-                            .from('document_requests')
-                            .update(updates)
-                            .eq('id', req['id']);
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _toast('Request updated to $status.');
-                        _loadAll();
-                      } catch (e) {
-                        setDialogState(() => saving = false);
-                        _toast('Update failed: $e', isError: true);
-                      }
-                    },
-              child: Text(saving ? 'Updating...' : 'Save Changes'),
+            TextField(
+              controller: remarksCtrl,
+              maxLines: 2,
+              decoration: standardInputDecoration(
+                labelText: 'Official Remarks / Pick-up Notes',
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: const Text('Preview / Print Certificate'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: navy,
+                  side: const BorderSide(color: navy),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: saving ? null : () => _openPrintPreview(req),
+              ),
             ),
           ],
+          onSave: () async {
+            setDialogState(() => saving = true);
+            final updates = <String, dynamic>{
+              'resident_id': linkedResidentId,
+              'status': status,
+              'is_verified_resident': verifiedResident,
+              'remarks': remarksCtrl.text.trim(),
+            };
+
+            try {
+              await _db
+                  .from('document_requests')
+                  .update(updates)
+                  .eq('id', req['id']);
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _toast('Request updated to $status.');
+              _loadAll();
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _toast('Update failed: $e', isError: true);
+            }
+          },
         ),
       ),
     );
