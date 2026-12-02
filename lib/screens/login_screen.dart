@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'home_screen.dart';
+import '../treasurer/shell.dart';
+import '../treasurer/theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -55,14 +57,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      // Navigate to placeholder dashboard
+      final position = (profile['position'] ?? '').toString().toLowerCase();
+      final isTreasurer = position.contains('treasurer');
+
+      // Navigate to Treasurer Portal or Main Admin Portal
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => HomeScreen(
-            fullName: profile['full_name'],
-            position: profile['position'],
-          ),
+          builder: (context) => isTreasurer
+              ? Theme(
+                  data: buildTheme(),
+                  child: const AppShell(),
+                )
+              : HomeScreen(
+                  fullName: profile['full_name'],
+                  position: profile['position'],
+                ),
         ),
       );
     } on AuthException catch (e) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../treasurer/shell.dart';
+import '../treasurer/theme.dart';
 import '../widgets/portal_widgets.dart';
 import 'login_screen.dart';
 import 'modules/announcements_view.dart';
@@ -33,6 +35,13 @@ class _HomeScreenState extends State<HomeScreen> {
   String page = 'Dashboard';
   int _activeAnnouncementCount = 0;
 
+  bool get _isSuperAdmin {
+    final p = widget.position.toLowerCase();
+    return p.contains('super_admin') ||
+        p.contains('super admin') ||
+        p.contains('superadmin');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -53,10 +62,15 @@ class _HomeScreenState extends State<HomeScreen> {
   List<MenuEntry> get entries => [
     const MenuEntry('Dashboard', Icons.home_rounded),
     const MenuEntry('Resident Profiling', Icons.person_outline_rounded),
-    const MenuEntry('Archive', Icons.inventory_2_outlined),
-    const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
     const MenuEntry('Document Request', Icons.description_outlined),
     const MenuEntry('Blotter & Cases', Icons.balance_outlined),
+    const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
+    if (_isSuperAdmin)
+      const MenuEntry(
+        'Treasurer Portal',
+        Icons.account_balance_wallet_outlined,
+      ),
+    const MenuEntry('Archive', Icons.inventory_2_outlined),
     MenuEntry(
       'Announcements',
       Icons.notifications_none_rounded,
@@ -65,8 +79,23 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   void go(String value) {
+    if (value == 'Treasurer Portal') {
+      _openTreasurerPortal();
+      return;
+    }
     setState(() => page = value);
     _loadBadgeCount();
+  }
+
+  void _openTreasurerPortal() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Theme(
+          data: buildTheme(),
+          child: const AppShell(canReturnToAdmin: true),
+        ),
+      ),
+    );
   }
 
   Future<void> _logout() async {
@@ -92,8 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     selected: page,
                     entries: entries,
                     onSelect: (v) {
-                      go(v);
                       Navigator.pop(context);
+                      go(v);
                     },
                     onLogout: _logout,
                   ),
