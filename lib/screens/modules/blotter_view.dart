@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../widgets/portal_widgets.dart';
 
 class BlotterView extends StatefulWidget {
@@ -95,8 +96,18 @@ class _BlotterViewState extends State<BlotterView> {
     final d = DateTime.tryParse(raw);
     if (d == null) return raw;
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
@@ -208,167 +219,308 @@ class _BlotterViewState extends State<BlotterView> {
             ],
           ),
           const SizedBox(height: 12),
-          const TableHeader(
-            ['BLOTTER #', 'PARTIES INVOLVED', 'CLASSIFICATION', 'MEDIATION', 'STATUS', 'ACTION'],
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: const BoxDecoration(
+              color: Color(0xFFE5E7EB),
+              border: Border(bottom: BorderSide(color: line)),
+            ),
+            child: const Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'BLOTTER #',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'PARTIES INVOLVED',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'CLASSIFICATION',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'MEDIATION',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'STATUS',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'ACTION',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : filtered.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No blotter cases found.',
-                          style: TextStyle(color: Colors.black54),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _loadAll,
-                        child: ListView.builder(
-                          itemCount: filtered.length,
-                          itemBuilder: (context, i) {
-                            final c = filtered[i];
-                            final bltNum =
-                                (c['blotter_number'] ?? '—').toString();
-                            final comp =
-                                (c['complainant_name'] ?? '').toString();
-                            final resp =
-                                (c['respondent_name'] ?? '').toString();
-                            final cat =
-                                (c['case_category'] ?? 'Community Incident')
-                                    .toString();
-                            final medDate =
-                                _fmtDate(c['mediation_date']?.toString());
-                            final status =
-                                (c['status'] ?? 'For Review').toString();
+                ? const Center(
+                    child: Text(
+                      'No blotter cases found.',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadAll,
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, i) {
+                        final c = filtered[i];
+                        final bltNum = (c['blotter_number'] ?? '—').toString();
+                        final comp = (c['complainant_name'] ?? '').toString();
+                        final resp = (c['respondent_name'] ?? '').toString();
+                        final cat = (c['case_category'] ?? 'Community Incident')
+                            .toString();
+                        final medDate = _fmtDate(
+                          c['mediation_date']?.toString(),
+                        );
+                        final status = (c['status'] ?? 'For Review').toString();
 
-                            return Container(
-                              height: 56,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 18),
-                              decoration: BoxDecoration(
-                                color: i.isEven
-                                    ? Colors.white
-                                    : const Color(0xFFF9F9F9),
-                                border: const Border(
-                                  bottom: BorderSide(color: line),
+                        return Container(
+                          height: 58,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: i.isEven
+                                ? Colors.white
+                                : const Color(0xFFF9F9F9),
+                            border: const Border(
+                              bottom: BorderSide(color: line),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 3,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    bltNum,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: navy,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              child: Row(
-                                children: [
-                                  Expanded(
+                              Expanded(
+                                flex: 4,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        comp,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        resp.isEmpty
+                                            ? 'vs. Unspecified'
+                                            : 'vs. $resp',
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.black54,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: Text(
+                                    cat,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12.5),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    medDate,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _statusColor(status)
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                     child: Text(
-                                      bltNum,
+                                      status,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
-                                        color: navy,
+                                        color: _statusColor(status),
                                       ),
                                     ),
                                   ),
-                                  Expanded(
-                                    child: Column(
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Center(
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          comp,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        Text(
-                                          resp.isEmpty
-                                              ? 'vs. Unspecified'
-                                              : 'vs. $resp',
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.black54,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      cat,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      medDate,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: _statusColor(status)
-                                              .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          status,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: _statusColor(status),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Row(
                                       children: [
                                         TextButton(
                                           onPressed: () => _manageDialog(c),
                                           style: TextButton.styleFrom(
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 6),
+                                              horizontal: 6,
+                                            ),
                                             minimumSize: Size.zero,
                                           ),
-                                          child: const Text('Manage',
-                                              style: TextStyle(fontSize: 12)),
+                                          child: const Text(
+                                            'Manage',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
                                         ),
-                                        const Text('|',
-                                            style: TextStyle(
-                                                color: Colors.black26)),
+                                        const Text(
+                                          '|',
+                                          style: TextStyle(
+                                            color: Colors.black26,
+                                          ),
+                                        ),
                                         TextButton(
                                           onPressed: () => _archiveCase(c),
                                           style: TextButton.styleFrom(
                                             foregroundColor:
                                                 Colors.red.shade700,
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 6),
+                                              horizontal: 6,
+                                            ),
                                             minimumSize: Size.zero,
                                           ),
-                                          child: const Text('Archive',
-                                              style: TextStyle(fontSize: 12)),
+                                          child: const Text(
+                                            'Archive',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            );
-                          },
-                        ),
-                      ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -416,16 +568,18 @@ class _BlotterViewState extends State<BlotterView> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  const Text('Complainant Details',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, color: navy)),
+                  const Text(
+                    'Complainant Details',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: navy),
+                  ),
                   if (_residents.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     DropdownButtonFormField<dynamic>(
                       initialValue: selectedComplainant,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                        labelText: 'Auto-fill from Resident Profiling (Optional)',
+                        labelText:
+                            'Auto-fill from Resident Profiling (Optional)',
                       ),
                       items: [
                         const DropdownMenuItem<dynamic>(
@@ -446,12 +600,12 @@ class _BlotterViewState extends State<BlotterView> {
                         setDialogState(() {
                           selectedComplainant = val;
                           if (val != null) {
-                            compNameCtrl.text =
-                                (val['full_name'] ?? '').toString();
-                            compAddrCtrl.text =
-                                (val['address'] ?? '').toString();
-                            compContactCtrl.text =
-                                (val['mobile_number'] ?? '').toString();
+                            compNameCtrl.text = (val['full_name'] ?? '')
+                                .toString();
+                            compAddrCtrl.text = (val['address'] ?? '')
+                                .toString();
+                            compContactCtrl.text = (val['mobile_number'] ?? '')
+                                .toString();
                           }
                         });
                       },
@@ -488,9 +642,10 @@ class _BlotterViewState extends State<BlotterView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('Respondent Details',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, color: navy)),
+                  const Text(
+                    'Respondent Details',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: navy),
+                  ),
                   if (_residents.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     DropdownButtonFormField<dynamic>(
@@ -518,10 +673,10 @@ class _BlotterViewState extends State<BlotterView> {
                         setDialogState(() {
                           selectedRespondent = val;
                           if (val != null) {
-                            respNameCtrl.text =
-                                (val['full_name'] ?? '').toString();
-                            respAddrCtrl.text =
-                                (val['address'] ?? '').toString();
+                            respNameCtrl.text = (val['full_name'] ?? '')
+                                .toString();
+                            respAddrCtrl.text = (val['address'] ?? '')
+                                .toString();
                           }
                         });
                       },
@@ -550,9 +705,10 @@ class _BlotterViewState extends State<BlotterView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('Incident Details',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, color: navy)),
+                  const Text(
+                    'Incident Details',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: navy),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -609,6 +765,10 @@ class _BlotterViewState extends State<BlotterView> {
                   : () async {
                       if (compNameCtrl.text.trim().isEmpty ||
                           narrativeCtrl.text.trim().isEmpty) {
+                        _toast(
+                          'Please enter the complainant name and narrative.',
+                          isError: true,
+                        );
                         return;
                       }
                       setDialogState(() => saving = true);
@@ -653,10 +813,12 @@ class _BlotterViewState extends State<BlotterView> {
     DateTime? mediationDate = item['mediation_date'] != null
         ? DateTime.tryParse(item['mediation_date'].toString())
         : null;
-    final luponCtrl =
-        TextEditingController(text: (item['lupon_assigned'] ?? '').toString());
+    final luponCtrl = TextEditingController(
+      text: (item['lupon_assigned'] ?? '').toString(),
+    );
     final resolutionCtrl = TextEditingController(
-        text: (item['resolution_notes'] ?? '').toString());
+      text: (item['resolution_notes'] ?? '').toString(),
+    );
     bool saving = false;
 
     showDialog(
@@ -757,7 +919,8 @@ class _BlotterViewState extends State<BlotterView> {
                     controller: resolutionCtrl,
                     maxLines: 3,
                     decoration: const InputDecoration(
-                      labelText: 'Mediation Minutes / Amicable Settlement Notes',
+                      labelText:
+                          'Mediation Minutes / Amicable Settlement Notes',
                     ),
                   ),
                 ],
@@ -779,12 +942,15 @@ class _BlotterViewState extends State<BlotterView> {
                           : '${mediationDate!.year}-${mediationDate!.month.toString().padLeft(2, '0')}-${mediationDate!.day.toString().padLeft(2, '0')}';
 
                       try {
-                        await _db.from('blotter_cases').update({
-                          'status': status,
-                          'mediation_date': isoMed,
-                          'lupon_assigned': luponCtrl.text.trim(),
-                          'resolution_notes': resolutionCtrl.text.trim(),
-                        }).eq('id', item['id']);
+                        await _db
+                            .from('blotter_cases')
+                            .update({
+                              'status': status,
+                              'mediation_date': isoMed,
+                              'lupon_assigned': luponCtrl.text.trim(),
+                              'resolution_notes': resolutionCtrl.text.trim(),
+                            })
+                            .eq('id', item['id']);
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
                         _toast('Blotter case updated.');

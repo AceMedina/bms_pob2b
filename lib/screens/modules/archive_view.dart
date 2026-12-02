@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../widgets/portal_widgets.dart';
 
 class ArchiveView extends StatefulWidget {
@@ -123,106 +124,192 @@ class _ArchiveViewState extends State<ArchiveView> {
 
   @override
   Widget build(BuildContext context) => ModuleScaffold(
-        title: 'Archive',
-        child: Column(
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _tabs
-                    .map(
-                      (v) => Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(v),
-                          selected: tab == v,
-                          selectedColor: navy,
-                          labelStyle: TextStyle(
-                            color: tab == v ? Colors.white : navy,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          onSelected: (_) {
-                            setState(() => tab = v);
-                            _loadArchived();
-                          },
-                        ),
+    title: 'Archive',
+    child: Column(
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: _tabs
+                .map(
+                  (v) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(v),
+                      selected: tab == v,
+                      selectedColor: navy,
+                      labelStyle: TextStyle(
+                        color: tab == v ? Colors.white : navy,
+                        fontWeight: FontWeight.w600,
                       ),
-                    )
-                    .toList(),
+                      onSelected: (_) {
+                        setState(() => tab = v);
+                        _loadArchived();
+                      },
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: const BoxDecoration(
+            color: Color(0xFFE5E7EB),
+            border: Border(bottom: BorderSide(color: line)),
+          ),
+          child: const Row(
+            children: [
+              Expanded(
+                flex: 1,
+                child: Text(
+                  'NO.',
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF4B5563),
+                    letterSpacing: 0.4,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            const TableHeader(
-              ['NO.', 'RECORD / NAME', 'DETAILS', 'ACTION'],
-            ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _items.isEmpty
-                      ? Center(
-                          child: Text(
-                            'No archived $tab records.',
-                            style: const TextStyle(color: Colors.black54),
-                          ),
-                        )
-                      : ListView.builder(
-                          itemCount: _items.length,
-                          itemBuilder: (context, i) {
-                            final item = _items[i];
-                            return Container(
-                              height: 52,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 18),
-                              decoration: BoxDecoration(
-                                color: i.isEven
-                                    ? Colors.white
-                                    : const Color(0xFFF9F9F9),
-                                border: const Border(
-                                  bottom: BorderSide(color: line),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'RECORD / NAME',
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF4B5563),
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'DETAILS',
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF4B5563),
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  'ACTION',
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF4B5563),
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _items.isEmpty
+              ? Center(
+                  child: Text(
+                    'No archived $tab records.',
+                    style: const TextStyle(color: Colors.black54),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadArchived,
+                  child: ListView.builder(
+                    itemCount: _items.length,
+                    itemBuilder: (context, i) {
+                      final item = _items[i];
+                      return Container(
+                        height: 54,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: i.isEven
+                              ? Colors.white
+                              : const Color(0xFFF9F9F9),
+                          border: const Border(bottom: BorderSide(color: line)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                '${i + 1}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 4,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Text(
+                                  _itemTitle(item),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text('${i + 1}',
-                                        style: const TextStyle(fontSize: 13)),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      _itemTitle(item),
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      _itemDetails(item),
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: TextButton.icon(
-                                        onPressed: () => _restoreItem(item),
-                                        icon: const Icon(Icons.restore,
-                                            size: 16),
-                                        label: const Text('Restore',
-                                            style: TextStyle(fontSize: 12)),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            ),
+                            Expanded(
+                              flex: 4,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Text(
+                                  _itemDetails(item),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
                               ),
-                            );
-                          },
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Center(
+                                child: TextButton.icon(
+                                  onPressed: () => _restoreItem(item),
+                                  icon: const Icon(Icons.restore, size: 16),
+                                  label: const Text(
+                                    'Restore',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-            ),
-          ],
+                      );
+                    },
+                  ),
+                ),
         ),
-      );
+      ],
+    ),
+  );
 }

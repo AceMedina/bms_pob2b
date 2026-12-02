@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../widgets/portal_widgets.dart';
 
 class SettingsView extends StatefulWidget {
@@ -30,6 +31,7 @@ class _SettingsViewState extends State<SettingsView> {
     'SK Chairperson',
     'Barangay Secretary',
     'Barangay Treasurer',
+    'Barangay Health Worker',
     'Administrative Staff',
   ];
 
@@ -125,8 +127,9 @@ class _SettingsViewState extends State<SettingsView> {
 
   @override
   Widget build(BuildContext context) {
-    final displayName =
-        _nameCtrl.text.trim().isEmpty ? widget.fullName : _nameCtrl.text.trim();
+    final displayName = _nameCtrl.text.trim().isEmpty
+        ? widget.fullName
+        : _nameCtrl.text.trim();
 
     return ModuleScaffold(
       title: 'User Settings',
@@ -207,7 +210,88 @@ class _SettingsViewState extends State<SettingsView> {
             ],
           ),
           const SizedBox(height: 12),
-          const TableHeader(['NO.', 'OFFICIAL NAME', 'POSITION', 'STATUS', 'ACTION']),
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: const BoxDecoration(
+              color: Color(0xFFE5E7EB),
+              border: Border(bottom: BorderSide(color: line)),
+            ),
+            child: const Row(
+              children: [
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'NO.',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'OFFICIAL NAME',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'POSITION',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'STATUS',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'ACTION',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4B5563),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -231,8 +315,8 @@ class _SettingsViewState extends State<SettingsView> {
               final active = o['is_active'] != false;
 
               return Container(
-                height: 50,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
                   color: i.isEven ? Colors.white : const Color(0xFFF9F9F9),
                   border: const Border(bottom: BorderSide(color: line)),
@@ -240,28 +324,47 @@ class _SettingsViewState extends State<SettingsView> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('${i + 1}', style: const TextStyle(fontSize: 13)),
+                      flex: 1,
+                      child: Text(
+                        '${i + 1}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 13),
+                      ),
                     ),
                     Expanded(
-                      child: Text(
-                        name,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                      flex: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          name,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                     Expanded(
-                      child: Text(
-                        pos,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5),
+                      flex: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          pos,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
                       ),
                     ),
                     Expanded(
+                      flex: 2,
                       child: Text(
                         active ? 'Active' : 'Inactive',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -270,27 +373,47 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ),
                     Expanded(
-                      child: Row(
-                        children: [
-                          TextButton(
-                            onPressed: () => _officialDialog(existing: o),
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              minimumSize: Size.zero,
-                            ),
-                            child: const Text('Edit', style: TextStyle(fontSize: 12)),
+                      flex: 3,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              TextButton(
+                                onPressed: () => _officialDialog(existing: o),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  minimumSize: Size.zero,
+                                ),
+                                child: const Text(
+                                  'Edit',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              const Text(
+                                '|',
+                                style: TextStyle(color: Colors.black26),
+                              ),
+                              TextButton(
+                                onPressed: () => _deleteOfficial(o),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.red.shade700,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  minimumSize: Size.zero,
+                                ),
+                                child: const Text(
+                                  'Remove',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
                           ),
-                          const Text('|', style: TextStyle(color: Colors.black26)),
-                          TextButton(
-                            onPressed: () => _deleteOfficial(o),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.red.shade700,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              minimumSize: Size.zero,
-                            ),
-                            child: const Text('Remove', style: TextStyle(fontSize: 12)),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ],
@@ -321,7 +444,9 @@ class _SettingsViewState extends State<SettingsView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(isEdit ? 'Edit Barangay Official' : 'Add Barangay Official'),
+          title: Text(
+            isEdit ? 'Edit Barangay Official' : 'Add Barangay Official',
+          ),
           content: SizedBox(
             width: 420,
             child: Column(
@@ -331,13 +456,17 @@ class _SettingsViewState extends State<SettingsView> {
                   controller: nameCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Full Name (e.g., Hon. Juan Dela Cruz) *',
+                    border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: pos,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Position *'),
+                  decoration: const InputDecoration(
+                    labelText: 'Position *',
+                    border: OutlineInputBorder(),
+                  ),
                   items: _positions
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                       .toList(),
@@ -345,11 +474,12 @@ class _SettingsViewState extends State<SettingsView> {
                     if (v != null) setDialogState(() => pos = v);
                   },
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 TextField(
                   controller: committeeCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Committee / Assignment (optional)',
+                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -357,8 +487,10 @@ class _SettingsViewState extends State<SettingsView> {
                   contentPadding: EdgeInsets.zero,
                   value: isActive,
                   onChanged: (v) => setDialogState(() => isActive = v ?? true),
-                  title: const Text('Currently Active in Term',
-                      style: TextStyle(fontSize: 13)),
+                  title: const Text(
+                    'Currently Active in Term',
+                    style: TextStyle(fontSize: 13),
+                  ),
                 ),
               ],
             ),
@@ -372,7 +504,13 @@ class _SettingsViewState extends State<SettingsView> {
               onPressed: saving
                   ? null
                   : () async {
-                      if (nameCtrl.text.trim().isEmpty) return;
+                      if (nameCtrl.text.trim().isEmpty) {
+                        _toast(
+                          'Please enter the official\'s full name.',
+                          isError: true,
+                        );
+                        return;
+                      }
                       setDialogState(() => saving = true);
 
                       final payload = {
@@ -393,7 +531,9 @@ class _SettingsViewState extends State<SettingsView> {
                         }
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
-                        _toast(isEdit ? 'Official updated.' : 'Official added.');
+                        _toast(
+                          isEdit ? 'Official updated.' : 'Official added.',
+                        );
                         _loadOfficials();
                       } catch (e) {
                         setDialogState(() => saving = false);

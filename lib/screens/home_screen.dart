@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../widgets/portal_widgets.dart';
 import 'login_screen.dart';
 import 'modules/announcements_view.dart';
@@ -22,11 +23,7 @@ class HomeScreen extends StatefulWidget {
   final String fullName;
   final String position;
 
-  const HomeScreen({
-    super.key,
-    required this.fullName,
-    required this.position,
-  });
+  const HomeScreen({super.key, required this.fullName, required this.position});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -54,20 +51,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<MenuEntry> get entries => [
-        const MenuEntry('Dashboard', Icons.home_rounded),
-        const MenuEntry('Resident Profiling', Icons.person_outline_rounded),
-        const MenuEntry('Archive', Icons.inventory_2_outlined),
-        const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
-        const MenuEntry('Document Request', Icons.description_outlined),
-        const MenuEntry('Blotter & Cases', Icons.balance_outlined),
-        MenuEntry(
-          'Announcements',
-          Icons.notifications_none_rounded,
-          badge: _activeAnnouncementCount > 0
-              ? '$_activeAnnouncementCount'
-              : null,
-        ),
-      ];
+    const MenuEntry('Dashboard', Icons.home_rounded),
+    const MenuEntry('Resident Profiling', Icons.person_outline_rounded),
+    const MenuEntry('Archive', Icons.inventory_2_outlined),
+    const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
+    const MenuEntry('Document Request', Icons.description_outlined),
+    const MenuEntry('Blotter & Cases', Icons.balance_outlined),
+    MenuEntry(
+      'Announcements',
+      Icons.notifications_none_rounded,
+      badge: _activeAnnouncementCount > 0 ? '$_activeAnnouncementCount' : null,
+    ),
+  ];
 
   void go(String value) {
     setState(() => page = value);
@@ -77,146 +72,142 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _logout() async {
     await Supabase.instance.client.auth.signOut();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          final mobile = box.maxWidth < 760;
-          final isDashboard = page == 'Dashboard';
-          final showTopBar = mobile || isDashboard;
+    builder: (context, box) {
+      final mobile = box.maxWidth < 760;
+      final isDashboard = page == 'Dashboard';
+      final showTopBar = mobile || isDashboard;
 
-          return Scaffold(
-            drawer: mobile
-                ? Drawer(
-                    child: SafeArea(
+      return Scaffold(
+        drawer: mobile
+            ? Drawer(
+                child: SafeArea(
+                  child: SideBar(
+                    selected: page,
+                    entries: entries,
+                    onSelect: (v) {
+                      go(v);
+                      Navigator.pop(context);
+                    },
+                    onLogout: _logout,
+                  ),
+                ),
+              )
+            : null,
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF102A49), Color(0xFF153B3B), green],
+            ),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(mobile ? 10 : 20),
+              child: Row(
+                children: [
+                  if (!mobile) ...[
+                    SizedBox(
+                      width: 218,
                       child: SideBar(
                         selected: page,
                         entries: entries,
-                        onSelect: (v) {
-                          go(v);
-                          Navigator.pop(context);
-                        },
+                        onSelect: go,
                         onLogout: _logout,
                       ),
                     ),
-                  )
-                : null,
-            body: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF102A49), Color(0xFF153B3B), green],
-                ),
-              ),
-              child: SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.all(mobile ? 10 : 20),
-                  child: Row(
-                    children: [
-                      if (!mobile) ...[
-                        SizedBox(
-                          width: 218,
-                          child: SideBar(
-                            selected: page,
-                            entries: entries,
-                            onSelect: go,
-                            onLogout: _logout,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: Column(
-                          children: [
-                            if (showTopBar) ...[
-                              Container(
-                                height: mobile ? 58 : 84,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 20),
-                                decoration: BoxDecoration(
-                                  color: panel,
-                                  borderRadius: BorderRadius.circular(23),
-                                ),
-                                child: Row(
-                                  children: [
-                                    if (mobile) ...[
-                                      Builder(
-                                        builder: (ctx) => IconButton(
-                                          onPressed: () =>
-                                              Scaffold.of(ctx).openDrawer(),
-                                          icon: const Icon(Icons.menu,
-                                              color: navy),
-                                        ),
-                                      ),
-                                      const Text(
-                                        'POBLACION II-B',
-                                        style: TextStyle(
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      children: [
+                        if (showTopBar) ...[
+                          Container(
+                            height: mobile ? 58 : 84,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            decoration: BoxDecoration(
+                              color: panel,
+                              borderRadius: BorderRadius.circular(23),
+                            ),
+                            child: Row(
+                              children: [
+                                if (mobile) ...[
+                                  Builder(
+                                    builder: (ctx) => IconButton(
+                                      onPressed: () =>
+                                          Scaffold.of(ctx).openDrawer(),
+                                      icon: const Icon(Icons.menu, color: navy),
+                                    ),
+                                  ),
+                                  const Text(
+                                    'POBLACION II-B',
+                                    style: TextStyle(
+                                      color: navy,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                                const Spacer(),
+                                if (isDashboard)
+                                  Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        widget.fullName,
+                                        style: const TextStyle(
                                           color: navy,
                                           fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Text(
+                                        widget.position.toUpperCase(),
+                                        style: const TextStyle(
+                                          color: Colors.black54,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ],
-                                    const Spacer(),
-                                    if (isDashboard)
-                                      Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          Text(
-                                            widget.fullName,
-                                            style: const TextStyle(
-                                              color: navy,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                          Text(
-                                            widget.position.toUpperCase(),
-                                            style: const TextStyle(
-                                              color: Colors.black54,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                            ],
-                            Expanded(
-                              child: Container(
-                                width: double.infinity,
-                                clipBehavior: Clip.antiAlias,
-                                padding: isDashboard
-                                    ? EdgeInsets.all(mobile ? 16 : 30)
-                                    : EdgeInsets.zero,
-                                decoration: BoxDecoration(
-                                  color: panel,
-                                  borderRadius: BorderRadius.circular(24),
-                                ),
-                                child: _pageBody(),
-                              ),
+                                  ),
+                              ],
                             ),
-                          ],
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            clipBehavior: Clip.antiAlias,
+                            padding: isDashboard
+                                ? EdgeInsets.all(mobile ? 16 : 30)
+                                : EdgeInsets.zero,
+                            decoration: BoxDecoration(
+                              color: panel,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: _pageBody(),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ),
       );
+    },
+  );
 
   Widget _pageBody() {
     switch (page) {
@@ -261,77 +252,77 @@ class SideBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(15, 15, 11, 18),
-        decoration: BoxDecoration(
-          color: panel,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    padding: const EdgeInsets.fromLTRB(15, 15, 11, 18),
+    decoration: BoxDecoration(
+      color: panel,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                ClipOval(
-                  child: Image.asset(
-                    'assets/images/pob2blogo.png',
-                    width: 55,
-                    height: 55,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const CircleAvatar(
-                      radius: 27,
-                      backgroundColor: navy,
-                      child: Icon(Icons.account_balance, color: Colors.white),
-                    ),
-                  ),
+            ClipOval(
+              child: Image.asset(
+                'assets/images/pob2blogo.png',
+                width: 55,
+                height: 55,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const CircleAvatar(
+                  radius: 27,
+                  backgroundColor: navy,
+                  child: Icon(Icons.account_balance, color: Colors.white),
                 ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'POBLACION II-B',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                    maxLines: 1,
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 22),
-            const Padding(
-              padding: EdgeInsets.only(left: 3, bottom: 8),
+            const SizedBox(width: 8),
+            const Expanded(
               child: Text(
-                'MENU',
-                style: TextStyle(color: Colors.black54, fontSize: 12),
+                'POBLACION II-B',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                maxLines: 1,
               ),
-            ),
-            ...entries.map(
-              (e) => _SideButton(
-                entry: e,
-                active: selected == e.title,
-                onTap: () => onSelect(e.title),
-              ),
-            ),
-            const SizedBox(height: 26),
-            const Padding(
-              padding: EdgeInsets.only(left: 3, bottom: 8),
-              child: Text(
-                'GENERAL',
-                style: TextStyle(color: Colors.black54, fontSize: 12),
-              ),
-            ),
-            _SideButton(
-              entry: const MenuEntry('User Settings', Icons.settings_outlined),
-              active: selected == 'User Settings',
-              onTap: () => onSelect('User Settings'),
-            ),
-            const Spacer(),
-            _SideButton(
-              entry: const MenuEntry('Log out', Icons.logout_rounded),
-              active: false,
-              onTap: onLogout,
-              isDestructive: true,
             ),
           ],
         ),
-      );
+        const SizedBox(height: 22),
+        const Padding(
+          padding: EdgeInsets.only(left: 3, bottom: 8),
+          child: Text(
+            'MENU',
+            style: TextStyle(color: Colors.black54, fontSize: 12),
+          ),
+        ),
+        ...entries.map(
+          (e) => _SideButton(
+            entry: e,
+            active: selected == e.title,
+            onTap: () => onSelect(e.title),
+          ),
+        ),
+        const SizedBox(height: 26),
+        const Padding(
+          padding: EdgeInsets.only(left: 3, bottom: 8),
+          child: Text(
+            'GENERAL',
+            style: TextStyle(color: Colors.black54, fontSize: 12),
+          ),
+        ),
+        _SideButton(
+          entry: const MenuEntry('User Settings', Icons.settings_outlined),
+          active: selected == 'User Settings',
+          onTap: () => onSelect('User Settings'),
+        ),
+        const Spacer(),
+        _SideButton(
+          entry: const MenuEntry('Log out', Icons.logout_rounded),
+          active: false,
+          onTap: onLogout,
+          isDestructive: true,
+        ),
+      ],
+    ),
+  );
 }
 
 class _SideButton extends StatelessWidget {
@@ -385,8 +376,10 @@ class _SideButton extends StatelessWidget {
               ),
               if (entry.badge != null)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: navy,
                     borderRadius: BorderRadius.circular(4),
@@ -423,7 +416,10 @@ class _DashboardViewState extends State<DashboardView> {
   int _residentVoters = 0;
   int _seniorCitizens = 0;
 
-  int _pendingDocs = 0;
+  int _activeDocs = 0;
+  int _urgentDocs = 0;
+  int _readyDocs = 0;
+  int _releasedDocs = 0;
   int _activeBlotters = 0;
   int _inventoryItems = 0;
 
@@ -445,18 +441,14 @@ class _DashboardViewState extends State<DashboardView> {
             .eq('is_archived', false),
         _db
             .from('document_requests')
-            .select('id')
-            .eq('is_archived', false)
-            .neq('status', 'Released'),
+            .select('status, target_release_date')
+            .eq('is_archived', false),
         _db
             .from('blotter_cases')
             .select('id')
             .eq('is_archived', false)
             .inFilter('status', ['For Review', 'Scheduled Mediation']),
-        _db
-            .from('inventory_items')
-            .select('id')
-            .eq('is_archived', false),
+        _db.from('inventory_items').select('id').eq('is_archived', false),
         _db
             .from('announcements')
             .select()
@@ -475,6 +467,7 @@ class _DashboardViewState extends State<DashboardView> {
       int resVoters = 0;
       int seniors = 0;
       final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
 
       for (final r in residents) {
         if (r['is_voter'] == true) voters++;
@@ -493,131 +486,173 @@ class _DashboardViewState extends State<DashboardView> {
         }
       }
 
+      int activeDocs = 0;
+      int urgentDocs = 0;
+      int readyDocs = 0;
+      int releasedDocs = 0;
+
+      for (final d in docs) {
+        final status = (d['status'] ?? 'Pending').toString();
+        if (status == 'Released') {
+          releasedDocs++;
+          continue;
+        }
+        if (status == 'Rejected') continue;
+
+        activeDocs++;
+        if (status == 'Ready for Pick-up') readyDocs++;
+
+        final rawTarget = d['target_release_date']?.toString();
+        final target = rawTarget != null ? DateTime.tryParse(rawTarget) : null;
+        if (target != null) {
+          final due = DateTime(target.year, target.month, target.day);
+          if (due.difference(today).inDays <= 0) {
+            urgentDocs++;
+          }
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _totalPopulation = residents.length;
         _registeredVoters = voters;
         _residentVoters = resVoters;
         _seniorCitizens = seniors;
-        _pendingDocs = docs.length;
+        _activeDocs = activeDocs;
+        _urgentDocs = urgentDocs;
+        _readyDocs = readyDocs;
+        _releasedDocs = releasedDocs;
         _activeBlotters = blotters.length;
         _inventoryItems = inventory.length;
         _latestAnnouncements = announcements;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to refresh dashboard metrics: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text(
-                'Dashboard',
-                style: TextStyle(
-                  color: navy,
-                  fontSize: 36,
-                  fontWeight: FontWeight.w700,
-                ),
+  Widget build(BuildContext context) {
+    final docSubtitle = _loading
+        ? '2-day processing & pick-up tracker'
+        : '$_urgentDocs due today/overdue · $_readyDocs ready · $_releasedDocs released';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'Dashboard',
+              style: TextStyle(
+                color: navy,
+                fontSize: 36,
+                fontWeight: FontWeight.w700,
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Refresh dashboard',
-                onPressed: _loadDashboard,
-                icon: const Icon(Icons.refresh_rounded, color: navy),
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Refresh dashboard',
+              onPressed: _loadDashboard,
+              icon: const Icon(Icons.refresh_rounded, color: navy),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, c) {
+            final narrow = c.maxWidth < 720;
+            final cards = [
+              StatCard(
+                'Total Population',
+                _loading ? '...' : '$_totalPopulation',
+                Icons.groups_rounded,
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          LayoutBuilder(
+              StatCard(
+                'Registered Voters',
+                _loading ? '...' : '$_registeredVoters',
+                Icons.how_to_vote_outlined,
+              ),
+              StatCard(
+                'Resident Voters',
+                _loading ? '...' : '$_residentVoters',
+                Icons.verified_user_outlined,
+              ),
+              StatCard(
+                'Senior Citizens',
+                _loading ? '...' : '$_seniorCitizens',
+                Icons.elderly_outlined,
+              ),
+            ];
+            return narrow
+                ? Column(
+                    children: cards
+                        .map(
+                          (x) => Padding(
+                            padding: const EdgeInsets.only(bottom: 9),
+                            child: SizedBox(height: 82, child: x),
+                          ),
+                        )
+                        .toList(),
+                  )
+                : Row(
+                    children: [
+                      for (int i = 0; i < cards.length; i++) ...[
+                        Expanded(child: SizedBox(height: 96, child: cards[i])),
+                        if (i < cards.length - 1) const SizedBox(width: 16),
+                      ],
+                    ],
+                  );
+          },
+        ),
+        const SizedBox(height: 22),
+        Expanded(
+          child: LayoutBuilder(
             builder: (context, c) {
               final narrow = c.maxWidth < 720;
-              final cards = [
-                StatCard(
-                  'Total Population',
-                  _loading ? '...' : '$_totalPopulation',
-                  Icons.groups_rounded,
-                ),
-                StatCard(
-                  'Registered Voters',
-                  _loading ? '...' : '$_registeredVoters',
-                  Icons.how_to_vote_outlined,
-                ),
-                StatCard(
-                  'Resident Voters',
-                  _loading ? '...' : '$_residentVoters',
-                  Icons.verified_user_outlined,
-                ),
-                StatCard(
-                  'Senior Citizens',
-                  _loading ? '...' : '$_seniorCitizens',
-                  Icons.elderly_outlined,
-                ),
-              ];
+              final opsPanel = MainGradientPanel(
+                loading: _loading,
+                activeDocs: _activeDocs,
+                docSubtitle: docSubtitle,
+                activeBlotters: _activeBlotters,
+                inventoryItems: _inventoryItems,
+                onNavigate: widget.onNavigate,
+              );
+              final newsPanel = AnnouncementPanel(
+                loading: _loading,
+                announcements: _latestAnnouncements,
+                onViewAll: () => widget.onNavigate('Announcements'),
+              );
+
               return narrow
                   ? Column(
-                      children: cards
-                          .map(
-                            (x) => Padding(
-                              padding: const EdgeInsets.only(bottom: 9),
-                              child: SizedBox(height: 82, child: x),
-                            ),
-                          )
-                          .toList(),
+                      children: [
+                        Expanded(flex: 2, child: opsPanel),
+                        const SizedBox(height: 12),
+                        Expanded(child: newsPanel),
+                      ],
                     )
                   : Row(
                       children: [
-                        for (int i = 0; i < cards.length; i++) ...[
-                          Expanded(child: SizedBox(height: 96, child: cards[i])),
-                          if (i < cards.length - 1) const SizedBox(width: 16),
-                        ],
+                        Expanded(flex: 7, child: opsPanel),
+                        const SizedBox(width: 24),
+                        Expanded(flex: 3, child: newsPanel),
                       ],
                     );
             },
           ),
-          const SizedBox(height: 22),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final narrow = c.maxWidth < 720;
-                final opsPanel = MainGradientPanel(
-                  loading: _loading,
-                  pendingDocs: _pendingDocs,
-                  activeBlotters: _activeBlotters,
-                  inventoryItems: _inventoryItems,
-                  onNavigate: widget.onNavigate,
-                );
-                final newsPanel = AnnouncementPanel(
-                  loading: _loading,
-                  announcements: _latestAnnouncements,
-                  onViewAll: () => widget.onNavigate('Announcements'),
-                );
-
-                return narrow
-                    ? Column(
-                        children: [
-                          Expanded(flex: 2, child: opsPanel),
-                          const SizedBox(height: 12),
-                          Expanded(child: newsPanel),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(flex: 7, child: opsPanel),
-                          const SizedBox(width: 24),
-                          Expanded(flex: 3, child: newsPanel),
-                        ],
-                      );
-              },
-            ),
-          ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
 class StatCard extends StatelessWidget {
@@ -628,48 +663,46 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [navy, green],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: BorderRadius.circular(23),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x22000000),
-              blurRadius: 4,
-              offset: Offset(0, 3),
-            ),
-          ],
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [navy, green],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ),
+      borderRadius: BorderRadius.circular(23),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x22000000),
+          blurRadius: 4,
+          offset: Offset(0, 3),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 12)),
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              title,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              value,
+              style: const TextStyle(color: Colors.white, fontSize: 31),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(color: Colors.white, fontSize: 31),
-                ),
-                Icon(icon, color: Colors.white70, size: 30),
-              ],
-            ),
+            Icon(icon, color: Colors.white70, size: 30),
           ],
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class MainGradientPanel extends StatelessWidget {
   final bool loading;
-  final int pendingDocs;
+  final int activeDocs;
+  final String docSubtitle;
   final int activeBlotters;
   final int inventoryItems;
   final ValueChanged<String> onNavigate;
@@ -677,7 +710,8 @@ class MainGradientPanel extends StatelessWidget {
   const MainGradientPanel({
     super.key,
     required this.loading,
-    required this.pendingDocs,
+    required this.activeDocs,
+    required this.docSubtitle,
     required this.activeBlotters,
     required this.inventoryItems,
     required this.onNavigate,
@@ -685,64 +719,64 @@ class MainGradientPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [navy, green],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [navy, green],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ),
+      borderRadius: BorderRadius.circular(25),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Barangay Operations Overview',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
           ),
-          borderRadius: BorderRadius.circular(25),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Barangay Operations Overview',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Quick access to active barangay services and pending queues',
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 18),
-            Expanded(
-              child: ListView(
-                children: [
-                  _QueueTile(
-                    icon: Icons.description_outlined,
-                    title: 'Pending Document Requests',
-                    subtitle: '2-day processing & pick-up tracker',
-                    count: loading ? '...' : '$pendingDocs',
-                    onTap: () => onNavigate('Document Request'),
-                  ),
-                  const SizedBox(height: 12),
-                  _QueueTile(
-                    icon: Icons.balance_outlined,
-                    title: 'Active Blotter & Mediation Cases',
-                    subtitle: 'For review or scheduled Lupon mediation',
-                    count: loading ? '...' : '$activeBlotters',
-                    onTap: () => onNavigate('Blotter & Cases'),
-                  ),
-                  const SizedBox(height: 12),
-                  _QueueTile(
-                    icon: Icons.inventory_outlined,
-                    title: 'Tracked Equipment & Vehicles',
-                    subtitle: 'Tents, chairs, medical gear & barangay vehicle',
-                    count: loading ? '...' : '$inventoryItems',
-                    onTap: () => onNavigate('Inventory & Equipment'),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        const SizedBox(height: 4),
+        const Text(
+          'Quick access to active barangay services and pending queues',
+          style: TextStyle(color: Colors.white70, fontSize: 12),
         ),
-      );
+        const SizedBox(height: 18),
+        Expanded(
+          child: ListView(
+            children: [
+              _QueueTile(
+                icon: Icons.description_outlined,
+                title: 'Active Document Requests',
+                subtitle: docSubtitle,
+                count: loading ? '...' : '$activeDocs',
+                onTap: () => onNavigate('Document Request'),
+              ),
+              const SizedBox(height: 12),
+              _QueueTile(
+                icon: Icons.balance_outlined,
+                title: 'Active Blotter & Mediation Cases',
+                subtitle: 'For review or scheduled Lupon mediation',
+                count: loading ? '...' : '$activeBlotters',
+                onTap: () => onNavigate('Blotter & Cases'),
+              ),
+              const SizedBox(height: 12),
+              _QueueTile(
+                icon: Icons.inventory_outlined,
+                title: 'Tracked Equipment & Vehicles',
+                subtitle: 'Tents, chairs, medical gear & barangay vehicle',
+                count: loading ? '...' : '$inventoryItems',
+                onTap: () => onNavigate('Inventory & Equipment'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _QueueTile extends StatelessWidget {
@@ -762,61 +796,57 @@ class _QueueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white24),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: Colors.white, size: 26),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  count,
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white, size: 26),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
                   style: const TextStyle(
-                    color: navy,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
                   ),
                 ),
-              ),
-            ],
+                Text(
+                  subtitle,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                ),
+              ],
+            ),
           ),
-        ),
-      );
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              count,
+              style: const TextStyle(
+                color: navy,
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class AnnouncementPanel extends StatelessWidget {
@@ -833,93 +863,92 @@ class AnnouncementPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(
-          color: navy,
-          borderRadius: BorderRadius.circular(25),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    width: double.infinity,
+    padding: const EdgeInsets.all(17),
+    decoration: BoxDecoration(
+      color: navy,
+      borderRadius: BorderRadius.circular(25),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                const Text(
-                  'Announcements',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: onViewAll,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white70,
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(50, 28),
-                  ),
-                  child: const Text('See all', style: TextStyle(fontSize: 12)),
-                ),
-              ],
+            const Text(
+              'Announcements',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: loading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    )
-                  : announcements.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'No announcements yet.',
-                            style:
-                                TextStyle(color: Colors.white60, fontSize: 12),
-                          ),
-                        )
-                      : ListView.separated(
-                          itemCount: announcements.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, i) {
-                            final a = announcements[i];
-                            return Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    (a['category'] ?? 'Advisory')
-                                        .toString()
-                                        .toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Colors.white60,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    (a['title'] ?? '').toString(),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+            const Spacer(),
+            TextButton(
+              onPressed: onViewAll,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white70,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(50, 28),
+              ),
+              child: const Text('See all', style: TextStyle(fontSize: 12)),
             ),
           ],
         ),
-      );
+        const SizedBox(height: 8),
+        Expanded(
+          child: loading
+              ? const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                )
+              : announcements.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No announcements yet.',
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                )
+              : ListView.separated(
+                  itemCount: announcements.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final a = announcements[i];
+                    return Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (a['category'] ?? 'Advisory')
+                                .toString()
+                                .toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            (a['title'] ?? '').toString(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    ),
+  );
 }
