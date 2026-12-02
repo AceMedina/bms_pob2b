@@ -22,10 +22,22 @@ class MenuEntry {
 }
 
 class HomeScreen extends StatefulWidget {
+  final String userId;
+  final String userEmail;
+  final String userRole;
   final String fullName;
   final String position;
+  final bool mustChangePassword;
 
-  const HomeScreen({super.key, required this.fullName, required this.position});
+  const HomeScreen({
+    super.key,
+    required this.fullName,
+    required this.position,
+    this.userId = '',
+    this.userEmail = '',
+    this.userRole = 'official',
+    this.mustChangePassword = false,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -34,49 +46,100 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String page = 'Dashboard';
   int _activeAnnouncementCount = 0;
+  int _pendingPasswordResetCount = 0;
+  late String _currentFullName;
 
-  bool get _isSuperAdmin {
-    final p = widget.position.toLowerCase();
-    return p.contains('super_admin') ||
+  String get _normalizedRole {
+    final r = widget.userRole.trim().toLowerCase();
+    if (r == 'super_admin' || r == 'punong_barangay' || r == 'official') {
+      return r;
+    }
+    final p = widget.position.trim().toLowerCase();
+    if (p.contains('super_admin') ||
         p.contains('super admin') ||
-        p.contains('superadmin');
+        p.contains('superadmin')) {
+      return 'super_admin';
+    }
+    if (p == 'punong barangay' || p.contains('barangay captain')) {
+      return 'punong_barangay';
+    }
+    return 'official';
   }
+
+  bool get _isSuperAdmin => _normalizedRole == 'super_admin';
+
+  bool get _canManageAccounts =>
+      _normalizedRole == 'super_admin' || _normalizedRole == 'punong_barangay';
+
+  bool get _canAccessTreasurer =>
+      _normalizedRole == 'super_admin' || _normalizedRole == 'punong_barangay';
 
   @override
   void initState() {
     super.initState();
-    _loadBadgeCount();
+    _currentFullName = widget.fullName;
+    _loadBadgeCounts();
   }
 
-  Future<void> _loadBadgeCount() async {
+  Future<void> _loadBadgeCounts() async {
+    final db = Supabase.instance.client;
     try {
-      final rows = await Supabase.instance.client
+      final rows = await db
           .from('announcements')
           .select('id')
           .eq('is_archived', false);
+
+      int resetCount = 0;
+      if (_canManageAccounts &&
+          widget.userId.isNotEmpty &&
+          widget.userEmail.isNotEmpty) {
+        final accounts = await db.rpc(
+          'list_official_accounts',
+          params: {
+            'p_actor_id': widget.userId,
+            'p_actor_email': widget.userEmail,
+          },
+        );
+        if (accounts is List) {
+          for (final item in accounts) {
+            if (item is Map && item['reset_requested'] == true) {
+              final targetRole =
+                  (item['role'] ?? 'official').toString().toLowerCase();
+              if (!_isSuperAdmin && targetRole == 'super_admin') continue;
+              resetCount++;
+            }
+          }
+        }
+      }
+
       if (!mounted) return;
-      setState(() => _activeAnnouncementCount = rows.length);
+      setState(() {
+        _activeAnnouncementCount = rows.length;
+        _pendingPasswordResetCount = resetCount;
+      });
     } catch (_) {}
   }
 
   List<MenuEntry> get entries => [
-    const MenuEntry('Dashboard', Icons.home_rounded),
-    const MenuEntry('Resident Profiling', Icons.person_outline_rounded),
-    const MenuEntry('Document Request', Icons.description_outlined),
-    const MenuEntry('Blotter & Cases', Icons.balance_outlined),
-    const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
-    if (_isSuperAdmin)
-      const MenuEntry(
-        'Treasurer Portal',
-        Icons.account_balance_wallet_outlined,
-      ),
-    const MenuEntry('Archive', Icons.inventory_2_outlined),
-    MenuEntry(
-      'Announcements',
-      Icons.notifications_none_rounded,
-      badge: _activeAnnouncementCount > 0 ? '$_activeAnnouncementCount' : null,
-    ),
-  ];
+        const MenuEntry('Dashboard', Icons.home_rounded),
+        const MenuEntry('Resident Profiling', Icons.person_outline_rounded),
+        const MenuEntry('Document Request', Icons.description_outlined),
+        const MenuEntry('Blotter & Cases', Icons.balance_outlined),
+        const MenuEntry('Inventory & Equipment', Icons.inventory_outlined),
+        if (_canAccessTreasurer)
+          const MenuEntry(
+            'Treasurer Portal',
+            Icons.account_balance_wallet_outlined,
+          ),
+        const MenuEntry('Archive', Icons.inventory_2_outlined),
+        MenuEntry(
+          'Announcements',
+          Icons.notifications_none_rounded,
+          badge: _activeAnnouncementCount > 0
+              ? '$_activeAnnouncementCount'
+              : null,
+        ),
+      ];
 
   void go(String value) {
     if (value == 'Treasurer Portal') {
@@ -84,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => page = value);
-    _loadBadgeCount();
+    _loadBadgeCounts();
   }
 
   void _openTreasurerPortal() {
@@ -92,151 +155,169 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => Theme(
           data: buildTheme(),
-          child: const AppShell(canReturnToAdmin: true),
+          child: AppShell(
+            canReturnToAdmin: true,
+            userId: widget.userId,
+            userEmail: widget.userEmail,
+            userRole: _normalizedRole,
+            fullName: _currentFullName,
+            position: widget.position,
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _logout() async {
-    await Supabase.instance.client.auth.signOut();
+  void _logout() {
     if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final mobile = box.maxWidth < 760;
-      final isDashboard = page == 'Dashboard';
-      final showTopBar = mobile || isDashboard;
+        builder: (context, box) {
+          final mobile = box.maxWidth < 760;
+          final isDashboard = page == 'Dashboard';
+          final showTopBar = mobile || isDashboard;
 
-      return Scaffold(
-        drawer: mobile
-            ? Drawer(
-                child: SafeArea(
-                  child: SideBar(
-                    selected: page,
-                    entries: entries,
-                    onSelect: (v) {
-                      Navigator.pop(context);
-                      go(v);
-                    },
-                    onLogout: _logout,
-                  ),
-                ),
-              )
-            : null,
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF102A49), Color(0xFF153B3B), green],
-            ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.all(mobile ? 10 : 20),
-              child: Row(
-                children: [
-                  if (!mobile) ...[
-                    SizedBox(
-                      width: 218,
+          return Scaffold(
+            drawer: mobile
+                ? Drawer(
+                    child: SafeArea(
                       child: SideBar(
                         selected: page,
                         entries: entries,
-                        onSelect: go,
+                        settingsBadge: _pendingPasswordResetCount > 0
+                            ? '$_pendingPasswordResetCount'
+                            : null,
+                        onSelect: (v) {
+                          Navigator.pop(context);
+                          go(v);
+                        },
                         onLogout: _logout,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      children: [
-                        if (showTopBar) ...[
-                          Container(
-                            height: mobile ? 58 : 84,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            decoration: BoxDecoration(
-                              color: panel,
-                              borderRadius: BorderRadius.circular(23),
-                            ),
-                            child: Row(
-                              children: [
-                                if (mobile) ...[
-                                  Builder(
-                                    builder: (ctx) => IconButton(
-                                      onPressed: () =>
-                                          Scaffold.of(ctx).openDrawer(),
-                                      icon: const Icon(Icons.menu, color: navy),
-                                    ),
-                                  ),
-                                  const Text(
-                                    'POBLACION II-B',
-                                    style: TextStyle(
-                                      color: navy,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                                const Spacer(),
-                                if (isDashboard)
-                                  Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        widget.fullName,
-                                        style: const TextStyle(
-                                          color: navy,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
+                  )
+                : null,
+            body: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF102A49), Color(0xFF153B3B), green],
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.all(mobile ? 10 : 20),
+                  child: Row(
+                    children: [
+                      if (!mobile) ...[
+                        SizedBox(
+                          width: 218,
+                          child: SideBar(
+                            selected: page,
+                            entries: entries,
+                            settingsBadge: _pendingPasswordResetCount > 0
+                                ? '$_pendingPasswordResetCount'
+                                : null,
+                            onSelect: go,
+                            onLogout: _logout,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          children: [
+                            if (showTopBar) ...[
+                              Container(
+                                height: mobile ? 58 : 84,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 20),
+                                decoration: BoxDecoration(
+                                  color: panel,
+                                  borderRadius: BorderRadius.circular(23),
+                                ),
+                                child: Row(
+                                  children: [
+                                    if (mobile) ...[
+                                      Builder(
+                                        builder: (ctx) => IconButton(
+                                          onPressed: () =>
+                                              Scaffold.of(ctx).openDrawer(),
+                                          icon: const Icon(
+                                            Icons.menu,
+                                            color: navy,
+                                          ),
                                         ),
                                       ),
-                                      Text(
-                                        widget.position.toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.black54,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
+                                      const Text(
+                                        'POBLACION II-B',
+                                        style: TextStyle(
+                                          color: navy,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ],
-                                  ),
-                              ],
+                                    const Spacer(),
+                                    if (isDashboard)
+                                      Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            _currentFullName,
+                                            style: const TextStyle(
+                                              color: navy,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          Text(
+                                            widget.position.toUpperCase(),
+                                            style: const TextStyle(
+                                              color: Colors.black54,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+                            Expanded(
+                              child: Container(
+                                width: double.infinity,
+                                clipBehavior: Clip.antiAlias,
+                                padding: isDashboard
+                                    ? EdgeInsets.all(mobile ? 16 : 30)
+                                    : EdgeInsets.zero,
+                                decoration: BoxDecoration(
+                                  color: panel,
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                child: _pageBody(),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                        Expanded(
-                          child: Container(
-                            width: double.infinity,
-                            clipBehavior: Clip.antiAlias,
-                            padding: isDashboard
-                                ? EdgeInsets.all(mobile ? 16 : 30)
-                                : EdgeInsets.zero,
-                            decoration: BoxDecoration(
-                              color: panel,
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            child: _pageBody(),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       );
-    },
-  );
 
   Widget _pageBody() {
     switch (page) {
@@ -253,11 +334,19 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'Blotter & Cases':
         return const BlotterView();
       case 'Announcements':
-        return AnnouncementsView(postedBy: widget.fullName);
+        return AnnouncementsView(postedBy: _currentFullName);
       case 'User Settings':
         return SettingsView(
-          fullName: widget.fullName,
+          userId: widget.userId,
+          userEmail: widget.userEmail,
+          userRole: _normalizedRole,
+          fullName: _currentFullName,
           position: widget.position,
+          onProfileNameUpdated: (newName) {
+            if (!mounted) return;
+            setState(() => _currentFullName = newName);
+          },
+          onAccountsChanged: _loadBadgeCounts,
         );
       default:
         return DashboardView(onNavigate: go);
@@ -268,6 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
 class SideBar extends StatelessWidget {
   final String selected;
   final List<MenuEntry> entries;
+  final String? settingsBadge;
   final ValueChanged<String> onSelect;
   final VoidCallback onLogout;
 
@@ -277,81 +367,87 @@ class SideBar extends StatelessWidget {
     required this.entries,
     required this.onSelect,
     required this.onLogout,
+    this.settingsBadge,
   });
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(15, 15, 11, 18),
-    decoration: BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(24),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+        padding: const EdgeInsets.fromLTRB(15, 15, 11, 18),
+        decoration: BoxDecoration(
+          color: panel,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipOval(
-              child: Image.asset(
-                'assets/images/pob2blogo.png',
-                width: 55,
-                height: 55,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const CircleAvatar(
-                  radius: 27,
-                  backgroundColor: navy,
-                  child: Icon(Icons.account_balance, color: Colors.white),
+            Row(
+              children: [
+                ClipOval(
+                  child: Image.asset(
+                    'assets/images/pob2blogo.png',
+                    width: 55,
+                    height: 55,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const CircleAvatar(
+                      radius: 27,
+                      backgroundColor: navy,
+                      child: Icon(Icons.account_balance, color: Colors.white),
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'POBLACION II-B',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                    maxLines: 1,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            const Padding(
+              padding: EdgeInsets.only(left: 3, bottom: 8),
+              child: Text(
+                'MENU',
+                style: TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'POBLACION II-B',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                maxLines: 1,
+            ...entries.map(
+              (e) => _SideButton(
+                entry: e,
+                active: selected == e.title,
+                onTap: () => onSelect(e.title),
               ),
+            ),
+            const SizedBox(height: 26),
+            const Padding(
+              padding: EdgeInsets.only(left: 3, bottom: 8),
+              child: Text(
+                'GENERAL',
+                style: TextStyle(color: Colors.black54, fontSize: 12),
+              ),
+            ),
+            _SideButton(
+              entry: MenuEntry(
+                'User Settings',
+                Icons.settings_outlined,
+                badge: settingsBadge,
+              ),
+              active: selected == 'User Settings',
+              badgeColor: settingsBadge != null ? Colors.orange.shade800 : navy,
+              onTap: () => onSelect('User Settings'),
+            ),
+            const Spacer(),
+            _SideButton(
+              entry: const MenuEntry('Log out', Icons.logout_rounded),
+              active: false,
+              onTap: onLogout,
+              isDestructive: true,
             ),
           ],
         ),
-        const SizedBox(height: 22),
-        const Padding(
-          padding: EdgeInsets.only(left: 3, bottom: 8),
-          child: Text(
-            'MENU',
-            style: TextStyle(color: Colors.black54, fontSize: 12),
-          ),
-        ),
-        ...entries.map(
-          (e) => _SideButton(
-            entry: e,
-            active: selected == e.title,
-            onTap: () => onSelect(e.title),
-          ),
-        ),
-        const SizedBox(height: 26),
-        const Padding(
-          padding: EdgeInsets.only(left: 3, bottom: 8),
-          child: Text(
-            'GENERAL',
-            style: TextStyle(color: Colors.black54, fontSize: 12),
-          ),
-        ),
-        _SideButton(
-          entry: const MenuEntry('User Settings', Icons.settings_outlined),
-          active: selected == 'User Settings',
-          onTap: () => onSelect('User Settings'),
-        ),
-        const Spacer(),
-        _SideButton(
-          entry: const MenuEntry('Log out', Icons.logout_rounded),
-          active: false,
-          onTap: onLogout,
-          isDestructive: true,
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _SideButton extends StatelessWidget {
@@ -359,12 +455,14 @@ class _SideButton extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
   final bool isDestructive;
+  final Color badgeColor;
 
   const _SideButton({
     required this.entry,
     required this.active,
     required this.onTap,
     this.isDestructive = false,
+    this.badgeColor = navy,
   });
 
   @override
@@ -410,7 +508,7 @@ class _SideButton extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: navy,
+                    color: badgeColor,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -692,40 +790,41 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [navy, green],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-      borderRadius: BorderRadius.circular(23),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x22000000),
-          blurRadius: 4,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title, style: const TextStyle(color: Colors.white, fontSize: 12)),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              value,
-              style: const TextStyle(color: Colors.white, fontSize: 31),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [navy, green],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(23),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 4,
+              offset: Offset(0, 3),
             ),
-            Icon(icon, color: Colors.white70, size: 30),
           ],
         ),
-      ],
-    ),
-  );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(title,
+                style: const TextStyle(color: Colors.white, fontSize: 12)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(color: Colors.white, fontSize: 31),
+                ),
+                Icon(icon, color: Colors.white70, size: 30),
+              ],
+            ),
+          ],
+        ),
+      );
 }
 
 class MainGradientPanel extends StatelessWidget {
@@ -748,64 +847,64 @@ class MainGradientPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [navy, green],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-      borderRadius: BorderRadius.circular(25),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Barangay Operations Overview',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [navy, green],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
+          borderRadius: BorderRadius.circular(25),
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'Quick access to active barangay services and pending queues',
-          style: TextStyle(color: Colors.white70, fontSize: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Barangay Operations Overview',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Quick access to active barangay services and pending queues',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 18),
+            Expanded(
+              child: ListView(
+                children: [
+                  _QueueTile(
+                    icon: Icons.description_outlined,
+                    title: 'Active Document Requests',
+                    subtitle: docSubtitle,
+                    count: loading ? '...' : '$activeDocs',
+                    onTap: () => onNavigate('Document Request'),
+                  ),
+                  const SizedBox(height: 12),
+                  _QueueTile(
+                    icon: Icons.balance_outlined,
+                    title: 'Active Blotter & Mediation Cases',
+                    subtitle: 'For review or scheduled Lupon mediation',
+                    count: loading ? '...' : '$activeBlotters',
+                    onTap: () => onNavigate('Blotter & Cases'),
+                  ),
+                  const SizedBox(height: 12),
+                  _QueueTile(
+                    icon: Icons.inventory_outlined,
+                    title: 'Tracked Equipment & Vehicles',
+                    subtitle: 'Tents, chairs, medical gear & barangay vehicle',
+                    count: loading ? '...' : '$inventoryItems',
+                    onTap: () => onNavigate('Inventory & Equipment'),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 18),
-        Expanded(
-          child: ListView(
-            children: [
-              _QueueTile(
-                icon: Icons.description_outlined,
-                title: 'Active Document Requests',
-                subtitle: docSubtitle,
-                count: loading ? '...' : '$activeDocs',
-                onTap: () => onNavigate('Document Request'),
-              ),
-              const SizedBox(height: 12),
-              _QueueTile(
-                icon: Icons.balance_outlined,
-                title: 'Active Blotter & Mediation Cases',
-                subtitle: 'For review or scheduled Lupon mediation',
-                count: loading ? '...' : '$activeBlotters',
-                onTap: () => onNavigate('Blotter & Cases'),
-              ),
-              const SizedBox(height: 12),
-              _QueueTile(
-                icon: Icons.inventory_outlined,
-                title: 'Tracked Equipment & Vehicles',
-                subtitle: 'Tents, chairs, medical gear & barangay vehicle',
-                count: loading ? '...' : '$inventoryItems',
-                onTap: () => onNavigate('Inventory & Equipment'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _QueueTile extends StatelessWidget {
@@ -825,57 +924,59 @@ class _QueueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(16),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 26),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 26),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  count,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
+                    color: navy,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
                   ),
                 ),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11.5),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              count,
-              style: const TextStyle(
-                color: navy,
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class AnnouncementPanel extends StatelessWidget {
@@ -892,92 +993,93 @@ class AnnouncementPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(17),
-    decoration: BoxDecoration(
-      color: navy,
-      borderRadius: BorderRadius.circular(25),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+        width: double.infinity,
+        padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(
+          color: navy,
+          borderRadius: BorderRadius.circular(25),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Announcements',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
+            Row(
+              children: [
+                const Text(
+                  'Announcements',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: onViewAll,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(50, 28),
+                  ),
+                  child: const Text('See all', style: TextStyle(fontSize: 12)),
+                ),
+              ],
             ),
-            const Spacer(),
-            TextButton(
-              onPressed: onViewAll,
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white70,
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(50, 28),
-              ),
-              child: const Text('See all', style: TextStyle(fontSize: 12)),
+            const SizedBox(height: 8),
+            Expanded(
+              child: loading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    )
+                  : announcements.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No announcements yet.',
+                            style:
+                                TextStyle(color: Colors.white60, fontSize: 12),
+                          ),
+                        )
+                      : ListView.separated(
+                          itemCount: announcements.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, i) {
+                            final a = announcements[i];
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    (a['category'] ?? 'Advisory')
+                                        .toString()
+                                        .toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Colors.white60,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    (a['title'] ?? '').toString(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: loading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
-                )
-              : announcements.isEmpty
-              ? const Center(
-                  child: Text(
-                    'No announcements yet.',
-                    style: TextStyle(color: Colors.white60, fontSize: 12),
-                  ),
-                )
-              : ListView.separated(
-                  itemCount: announcements.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final a = announcements[i];
-                    return Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            (a['category'] ?? 'Advisory')
-                                .toString()
-                                .toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white60,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            (a['title'] ?? '').toString(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    ),
-  );
+      );
 }

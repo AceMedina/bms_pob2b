@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'home_screen.dart';
+
 import '../treasurer/shell.dart';
 import '../treasurer/theme.dart';
+import '../widgets/portal_widgets.dart';
+import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -19,10 +21,53 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  // Handle official login via Supabase Auth
+  String _cleanRpcError(Object error, String fallback) {
+    final raw = error.toString();
+    if (error is PostgrestException && error.message.isNotEmpty) {
+      return error.message;
+    }
+    const marker = 'message: ';
+    final idx = raw.indexOf(marker);
+    if (idx != -1) {
+      final after = raw.substring(idx + marker.length);
+      final endIdx = after.indexOf(', code:');
+      return (endIdx != -1 ? after.substring(0, endIdx) : after).trim();
+    }
+    return fallback;
+  }
+
+  Widget _dialogPasswordField({
+    required TextEditingController controller,
+    required String labelText,
+    required bool obscureText,
+    required VoidCallback onToggleVisibility,
+    String? hintText,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscureText,
+      decoration: standardInputDecoration(
+        labelText: labelText,
+        hintText: hintText,
+        suffixIcon: IconButton(
+          tooltip: obscureText ? 'Show password' : 'Hide password',
+          onPressed: onToggleVisibility,
+          icon: Icon(
+            obscureText
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            color: const Color(0xFF4B5563),
+            size: 20,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Handle official login via Supabase PostgreSQL RPC (pgcrypto bcrypt)
   Future<void> _login() async {
-    final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
+    final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
       _showMessage('Please enter both your email and password.');
@@ -33,81 +78,237 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final supabase = Supabase.instance.client;
-
-      // Authenticate credentials
-      final authResponse = await supabase.auth.signInWithPassword(
-        email: email,
-        password: password,
+      final res = await supabase.rpc(
+        'authenticate_official',
+        params: {
+          'p_email': email,
+          'p_password': password,
+        },
       );
 
-      final userId = authResponse.user?.id;
-      if (userId == null) throw Exception('Login failed.');
+      Map<String, dynamic>? row;
+      if (res is List && res.isNotEmpty) {
+        row = Map<String, dynamic>.from(res.first as Map);
+      } else if (res is Map) {
+        row = Map<String, dynamic>.from(res);
+      }
 
-      // Fetch official profile and role
-      final profile = await supabase
-          .from('official_profiles')
-          .select('full_name, position, is_active')
-          .eq('id', userId)
-          .single();
+      if (row == null) {
+        throw Exception('Invalid email or password.');
+      }
 
-      if (profile['is_active'] != true) {
-        await supabase.auth.signOut();
+      if (row['is_active'] != true) {
         throw Exception('This account has been deactivated.');
+      }
+
+      final userId = (row['id'] ?? '').toString();
+      final fullName = (row['full_name'] ?? 'Official').toString();
+      final position = (row['position'] ?? '').toString();
+      final role = (row['role'] ?? 'official').toString();
+      final accountEmail = (row['email'] ?? email).toString();
+      var mustChangePassword = row['must_change_password'] == true;
+
+      if (userId.isEmpty) {
+        throw Exception('Unable to verify official account.');
       }
 
       if (!mounted) return;
 
-      final position = (profile['position'] ?? '').toString().toLowerCase();
-      final isTreasurer = position.contains('treasurer');
+      // If flagged for mandatory password change (e.g., temporary password issued),
+      // prompt before entering the portal.
+      if (mustChangePassword) {
+        setState(() => _isLoading = false);
+        final changed = await _showForceChangePasswordDialog(
+          userId: userId,
+          currentPassword: password,
+        );
+        if (!changed || !mounted) return;
+        mustChangePassword = false;
+      }
 
-      // Navigate to Treasurer Portal or Main Admin Portal
+      final lowerPos = position.toLowerCase();
+      final isTreasurer =
+          role != 'super_admin' && lowerPos.contains('treasurer');
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (context) => isTreasurer
               ? Theme(
                   data: buildTheme(),
-                  child: const AppShell(),
+                  child: AppShell(
+                    userId: userId,
+                    userEmail: accountEmail,
+                    userRole: role,
+                    fullName: fullName,
+                    position: position,
+                  ),
                 )
               : HomeScreen(
-                  fullName: profile['full_name'],
-                  position: profile['position'],
+                  userId: userId,
+                  userEmail: accountEmail,
+                  userRole: role,
+                  fullName: fullName,
+                  position: position,
+                  mustChangePassword: mustChangePassword,
                 ),
         ),
       );
-    } on AuthException catch (e) {
-      _showMessage(e.message);
     } catch (e) {
-      _showMessage('Unable to log in. Please verify your account details.');
+      _showMessage(
+        _cleanRpcError(
+          e,
+          'Unable to log in. Please verify your account details.',
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
-  // Show Forgot Password instruction dialog
-  void _showForgotPasswordDialog() {
-    showDialog(
+  // Prompt official to set a new password when must_change_password is true
+  Future<bool> _showForceChangePasswordDialog({
+    required String userId,
+    required String currentPassword,
+  }) async {
+    final newPwdCtrl = TextEditingController();
+    final confirmPwdCtrl = TextEditingController();
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    bool saving = false;
+    bool completed = false;
+
+    await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          'Forgot Password',
-          style: GoogleFonts.alexandria(fontWeight: FontWeight.bold),
-        ),
-        content: Text(
-          'Please contact the Barangay Captain or System Administrator to reset your official portal password.',
-          style: GoogleFonts.alexandria(fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Got it',
-              style: GoogleFonts.alexandria(fontWeight: FontWeight.w600),
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'Set New Password',
+          saveLabel: 'Update Password',
+          cancelLabel: 'Log Out',
+          saving: saving,
+          maxWidth: 440,
+          helperText:
+              'A temporary password was issued for your account. Set a new password (at least 6 characters) to continue.',
+          fields: [
+            _dialogPasswordField(
+              controller: newPwdCtrl,
+              labelText: 'New Password *',
+              hintText: 'At least 6 characters',
+              obscureText: obscureNew,
+              onToggleVisibility: () =>
+                  setDialogState(() => obscureNew = !obscureNew),
             ),
-          ),
-        ],
+            _dialogPasswordField(
+              controller: confirmPwdCtrl,
+              labelText: 'Confirm New Password *',
+              obscureText: obscureConfirm,
+              onToggleVisibility: () =>
+                  setDialogState(() => obscureConfirm = !obscureConfirm),
+            ),
+          ],
+          onSave: () async {
+            final newPwd = newPwdCtrl.text;
+            final confirmPwd = confirmPwdCtrl.text;
+
+            if (newPwd.length < 6) {
+              _showMessage('New password must be at least 6 characters.');
+              return;
+            }
+            if (newPwd != confirmPwd) {
+              _showMessage('Passwords do not match.');
+              return;
+            }
+
+            setDialogState(() => saving = true);
+            try {
+              await Supabase.instance.client.rpc(
+                'change_own_password',
+                params: {
+                  'p_user_id': userId,
+                  'p_current_password': currentPassword,
+                  'p_new_password': newPwd,
+                },
+              );
+              completed = true;
+              if (ctx.mounted) Navigator.pop(ctx);
+              _showMessage('Password updated. Welcome to the portal.');
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _showMessage(
+                _cleanRpcError(e, 'Could not update password.'),
+              );
+            }
+          },
+        ),
       ),
     );
+
+    newPwdCtrl.dispose();
+    confirmPwdCtrl.dispose();
+    return completed;
+  }
+
+  // Show Forgot Password request dialog using StandardFormDialog
+  void _showForgotPasswordDialog() {
+    final resetEmailCtrl = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    bool saving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => StandardFormDialog(
+          title: 'Forgot Password',
+          saveLabel: 'Request Reset',
+          cancelLabel: 'Cancel',
+          saving: saving,
+          maxWidth: 440,
+          helperText:
+              'Enter your official portal email (e.g., username@pob2b.local). This notifies Super Admin or Punong Barangay to issue a temporary password.',
+          fields: [
+            TextField(
+              controller: resetEmailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: standardInputDecoration(
+                labelText: 'Official Account Email *',
+                hintText: 'e.g., secretary@pob2b.local',
+              ),
+            ),
+          ],
+          onSave: () async {
+            final targetEmail = resetEmailCtrl.text.trim().toLowerCase();
+            if (targetEmail.isEmpty) {
+              _showMessage('Please enter your official account email.');
+              return;
+            }
+
+            setDialogState(() => saving = true);
+            try {
+              await Supabase.instance.client.rpc(
+                'request_password_reset',
+                params: {'p_email': targetEmail},
+              );
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              _showMessage(
+                'Password reset request sent to Super Admin / Punong Barangay.',
+              );
+            } catch (e) {
+              setDialogState(() => saving = false);
+              _showMessage(
+                _cleanRpcError(e, 'Unable to submit password reset request.'),
+              );
+            }
+          },
+        ),
+      ),
+    ).whenComplete(() {
+      resetEmailCtrl.dispose();
+    });
   }
 
   // Helper to show feedback snackbar
