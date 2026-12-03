@@ -1,0 +1,44 @@
+name: Build Windows Official Portal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create .env file from GitHub Secrets
+        shell: pwsh
+        run: |
+          Set-Content -Path ".env" -Value "SUPABASE_URL=${{ secrets.SUPABASE_URL }}"
+          Add-Content -Path ".env" -Value "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: Enable Windows desktop support
+        run: flutter create --platforms=windows .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release executable
+        run: flutter build windows --release -t lib/main.dart
+
+      - name: Package Windows ZIP
+        shell: pwsh
+        run: |
+          $dir = "build/windows/x64/runner/Release"
+          if (-not (Test-Path $dir)) { $dir = "build/windows/runner/Release" }
+          Compress-Archive -Path "$dir/*" -DestinationPath "BarangayPoblacionIIB_Official_Windows.zip"
+
+      - name: Upload Windows App ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: BarangayPoblacionIIB_Official_Windows
+          path: BarangayPoblacionIIB_Official_Windows.zip
