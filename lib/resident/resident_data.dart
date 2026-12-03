@@ -140,6 +140,9 @@ class Official {
 class ResidentDataSource {
   SupabaseClient get _db => Supabase.instance.client;
 
+  String _ymd(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   Future<List<Announcement>> announcements() async {
     try {
       final rows = await _db
@@ -159,7 +162,41 @@ class ResidentDataSource {
           .from('events')
           .select()
           .order('event_date', ascending: true);
-      return (rows as List).map((e) => EventItem.fromMap(e)).toList();
+      final items = (rows as List).map((e) => EventItem.fromMap(e)).toList();
+      if (items.isEmpty) return const [];
+
+      try {
+        final archivedRows = await _db
+            .from('announcements')
+            .select('title, event_name, event_date')
+            .eq('is_archived', true)
+            .not('event_date', 'is', null);
+
+        final archivedKeys = <String>{};
+        for (final row in (archivedRows as List)) {
+          final rawDate = row['event_date']?.toString();
+          final parsedDate = rawDate != null ? DateTime.tryParse(rawDate) : null;
+          if (parsedDate == null) continue;
+          final dateKey = _ymd(parsedDate);
+          final eventName = (row['event_name'] ?? '').toString().trim();
+          final title = (row['title'] ?? '').toString().trim();
+          if (eventName.isNotEmpty) {
+            archivedKeys.add('$dateKey|${eventName.toLowerCase()}');
+          }
+          if (title.isNotEmpty) {
+            archivedKeys.add('$dateKey|${title.toLowerCase()}');
+          }
+        }
+
+        if (archivedKeys.isNotEmpty) {
+          return items.where((ev) {
+            final key = '${_ymd(ev.date)}|${ev.title.trim().toLowerCase()}';
+            return !archivedKeys.contains(key);
+          }).toList();
+        }
+      } catch (_) {}
+
+      return items;
     } catch (_) {
       return const [];
     }

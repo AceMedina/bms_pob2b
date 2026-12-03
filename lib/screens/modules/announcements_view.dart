@@ -117,6 +117,25 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
           .from('announcements')
           .update({'is_archived': true})
           .eq('id', post['id']);
+
+      final rawDate = post['event_date']?.toString();
+      final parsedDate =
+          (rawDate != null && rawDate.isNotEmpty) ? DateTime.tryParse(rawDate) : null;
+      if (parsedDate != null) {
+        final eventTitle = (post['event_name'] ?? '').toString().trim().isNotEmpty
+            ? (post['event_name'] ?? '').toString().trim()
+            : (post['title'] ?? '').toString().trim();
+        if (eventTitle.isNotEmpty) {
+          try {
+            await _db
+                .from('events')
+                .delete()
+                .eq('event_date', _fmtDateYmd(parsedDate))
+                .eq('title', eventTitle);
+          } catch (_) {}
+        }
+      }
+
       _toast('Announcement moved to archive.');
       _loadPosts();
     } catch (e) {

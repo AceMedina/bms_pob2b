@@ -122,6 +122,52 @@ class _ArchiveViewState extends State<ArchiveView> {
     }
   }
 
+  Future<void> _deleteItem(dynamic item) async {
+    final name = _itemTitle(item).trim();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Delete Permanently?',
+          style: TextStyle(color: navy, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          name.isNotEmpty
+              ? 'This will permanently delete "$name" from $tab archive. This action cannot be undone.'
+              : 'This will permanently delete this record from $tab archive. This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await _db.from(_tableName).delete().eq('id', item['id']);
+      if (!mounted) return;
+      _toast('Record permanently deleted.');
+      _loadArchived();
+    } catch (e) {
+      if (!mounted) return;
+      _toast('Could not delete record: $e', isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ModuleScaffold(
     title: 'Archive',
@@ -205,7 +251,7 @@ class _ArchiveViewState extends State<ArchiveView> {
                 ),
               ),
               Expanded(
-                flex: 2,
+                flex: 3,
                 child: Text(
                   'ACTION',
                   textAlign: TextAlign.center,
@@ -290,16 +336,29 @@ class _ArchiveViewState extends State<ArchiveView> {
                               ),
                             ),
                             Expanded(
-                              flex: 2,
-                              child: Center(
-                                child: TextButton.icon(
-                                  onPressed: () => _restoreItem(item),
-                                  icon: const Icon(Icons.restore, size: 16),
-                                  label: const Text(
-                                    'Restore',
-                                    style: TextStyle(fontSize: 12),
+                              flex: 3,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: () => _restoreItem(item),
+                                    icon: const Icon(Icons.restore, size: 16),
+                                    label: const Text(
+                                      'Restore',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 4),
+                                  IconButton(
+                                    tooltip: 'Delete permanently',
+                                    onPressed: () => _deleteItem(item),
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      size: 18,
+                                      color: Colors.red.shade700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
