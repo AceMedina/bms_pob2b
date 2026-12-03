@@ -6,7 +6,7 @@ const green = Color(0xFF214B32);
 const panel = Color(0xFFF2F2F2);
 const line = Color(0xFFD5D5D5);
 
-// Treasurer-matched white header + padded body wrapper for all modules
+// Full-bleed navy header + padded body wrapper for non-dashboard modules
 class ModuleScaffold extends StatelessWidget {
   final String title;
   final Widget child;
@@ -21,14 +21,20 @@ class ModuleScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 600;
+    final mobile = MediaQuery.of(context).size.width < 760;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageHeading(title),
         Expanded(
           child: Padding(
-            padding: bodyPadding ?? EdgeInsets.all(compact ? 12 : 20),
+            padding: bodyPadding ??
+                EdgeInsets.fromLTRB(
+                  mobile ? 16 : 28,
+                  mobile ? 16 : 22,
+                  mobile ? 16 : 28,
+                  mobile ? 16 : 24,
+                ),
             child: child,
           ),
         ),
@@ -37,48 +43,33 @@ class ModuleScaffold extends StatelessWidget {
   }
 }
 
-// Treasurer-matched white section header with 3px navy bottom border
+// Full-bleed navy section banner flush with the top of the card
 class PageHeading extends StatelessWidget {
   final String title;
-  final Widget? trailing;
 
-  const PageHeading(this.title, {super.key, this.trailing});
+  const PageHeading(this.title, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 600;
-    return Container(
-      height: compact ? 56 : 68,
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: navy, width: 3),
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+        decoration: const BoxDecoration(
+          color: navy,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title.toUpperCase(),
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: navy,
-                fontSize: compact ? 17 : 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
-              ),
-            ),
+        child: Text(
+          title.toUpperCase(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+            letterSpacing: 0.4,
           ),
-          if (trailing != null) trailing!,
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
-// Solid navy pill button matching toolbar actions
+// Solid navy pill button matching Figma toolbar actions
 class PrimaryPillButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
@@ -170,7 +161,7 @@ class DataRowTile extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Standardized Modal Form Dialog & Input Helpers
+// Standardized Modal Form Dialog & Input Helpers (Treasurer Portal UI)
 // ---------------------------------------------------------------------------
 
 InputDecoration standardInputDecoration({
