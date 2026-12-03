@@ -6,7 +6,7 @@ const green = Color(0xFF214B32);
 const panel = Color(0xFFF2F2F2);
 const line = Color(0xFFD5D5D5);
 
-// Full-bleed navy header + padded body wrapper for non-dashboard modules
+// Full-bleed header + padded body wrapper for non-dashboard modules
 class ModuleScaffold extends StatelessWidget {
   final String title;
   final Widget child;
@@ -43,7 +43,7 @@ class ModuleScaffold extends StatelessWidget {
   }
 }
 
-// Full-bleed navy section banner flush with the top of the card
+// White section banner with navy bottom border and navy title text
 class PageHeading extends StatelessWidget {
   final String title;
 
@@ -54,13 +54,16 @@ class PageHeading extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
         decoration: const BoxDecoration(
-          color: navy,
+          color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border(
+            bottom: BorderSide(color: navy, width: 3),
+          ),
         ),
         child: Text(
           title.toUpperCase(),
           style: const TextStyle(
-            color: Colors.white,
+            color: navy,
             fontWeight: FontWeight.bold,
             fontSize: 22,
             letterSpacing: 0.4,
