@@ -119,6 +119,17 @@ class Official {
 
   final String name, position;
 
+  /// Converts "Ferdinand Tambio Ravelo" -> "assets/images/ferdinand_tambio_ravelo.jpg"
+  String get photoAsset {
+    final slug = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    return 'assets/images/$slug.jpg';
+  }
+
+  static const String placeholderAsset = 'assets/images/official_placeholder.jpg';
+
   factory Official.fromMap(Map<String, dynamic> j) => Official(
         name: (j['full_name'] ?? j['name'] ?? '') as String,
         position: (j['position'] ?? '') as String,
@@ -181,13 +192,28 @@ class ResidentDataSource {
     return _defaultCertificates;
   }
 
+  static int _positionRank(String pos) {
+    final p = pos.toLowerCase();
+    if (p.contains('punong') || p.contains('captain')) return 0;
+    if (p.contains('secretary')) return 1;
+    if (p.contains('treasurer')) return 2;
+    if (p.contains('kagawad')) return 3;
+    if (p.contains('sk')) return 4;
+    return 5;
+  }
+
   Future<List<Official>> officials() async {
     try {
       final rows = await _db
           .from('officials')
           .select('full_name, position')
           .eq('is_active', true);
-      final list = (rows as List).map((e) => Official.fromMap(e)).toList();
+      final list = (rows as List).map((e) => Official.fromMap(e)).toList()
+        ..sort((a, b) {
+          final rank =
+              _positionRank(a.position).compareTo(_positionRank(b.position));
+          return rank != 0 ? rank : a.name.compareTo(b.name);
+        });
       if (list.isNotEmpty) return list;
     } catch (_) {}
     return const [

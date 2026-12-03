@@ -770,16 +770,7 @@ class _AboutPageState extends State<AboutPage> {
                         ),
                         child: Row(
                           children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: const BoxDecoration(
-                                gradient: residentGradient,
-                                shape: BoxShape.circle,
-                              ),
-                              child:
-                                  const Icon(Icons.person, color: Colors.white),
-                            ),
+                            _OfficialAvatar(official: o),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -804,6 +795,40 @@ class _AboutPageState extends State<AboutPage> {
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OfficialAvatar extends StatelessWidget {
+  const _OfficialAvatar({required this.official});
+  final Official official;
+
+  Widget _iconFallback() => Container(
+        width: 48,
+        height: 48,
+        decoration: const BoxDecoration(
+          gradient: residentGradient,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.person, color: Colors.white),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Image.asset(
+          official.photoAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Image.asset(
+            Official.placeholderAsset,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _iconFallback(),
+          ),
         ),
       ),
     );
